@@ -209,6 +209,7 @@ export const CSVHeaders = [
   "last name (optional)",
   "district student id (optional)",
   "grade (optional)",
-  "level (optional)",
+  "Foundations Explore Zone Auto-Assignment Grade",
+  "Foundations Explore Zone Auto-Assignment World",
   "password",
 ];

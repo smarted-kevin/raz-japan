@@ -12,7 +12,8 @@ export function convertToCSV(data: ClassroomExportData): string {
     "",
     "",
     "Other",
-    "aa",
+    "K",
+    "1",
     student.password,
   ]);
   
