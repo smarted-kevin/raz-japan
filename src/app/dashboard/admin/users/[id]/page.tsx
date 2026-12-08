@@ -11,6 +11,7 @@ import { getToken } from "~/lib/auth-server";
 import { UserInfoCard } from "./_components/userInfoCard";
 import { UserStudentsTable } from "./_components/userStudentsTable";
 import { UserOrdersSection } from "./_components/userOrdersSection";
+import { AccountPurchasesPanel } from "./_components/accountPurchasesPanel";
 
 const ALLOWED_ROLES = ["admin", "org_admin", "god"] as const;
 
@@ -76,6 +77,10 @@ export default async function AdminUserDetailPage(props: {
         <>
           <UserStudentsTable students={user.students} />
           <AdminSubscriptionsPanel userId={user.id} />
+          <AccountPurchasesPanel
+            userId={user.id}
+            canManage={session.role === "admin" || session.role === "god"}
+          />
           <UserOrdersSection userId={user.id} orders={orders} />
         </>
       )}

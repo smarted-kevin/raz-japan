@@ -17,7 +17,11 @@ export const paymentAnalyticsContext = v.object({
   utm_campaign: v.optional(v.string()),
 });
 
-export const checkoutType = v.union(v.literal("annual"), v.literal("monthly"));
+export const checkoutType = v.union(
+  v.literal("annual"),
+  v.literal("monthly"),
+  v.literal("account"),
+);
 const annualOrderType = v.union(
   v.literal("new"),
   v.literal("renewal"),

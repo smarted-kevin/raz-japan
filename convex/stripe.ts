@@ -16,10 +16,12 @@ import {
   ensureCustomer,
   studentUsernameMetadata,
 } from "./lib/stripeBilling";
+import { applyAccountSession } from "./accountCheckout";
 import {
   annualProductId,
   billingModel,
   isAnnual,
+  isMonthly,
   validatePrice,
 } from "./lib/billing";
 
@@ -232,10 +234,14 @@ export const sendPaymentConfirmed = internalAction({
     if (result === "done") return;
     const delay = paymentAnalyticsRetryDelays[args.attempt];
     if (result === "retry" && delay !== undefined) {
-      await ctx.scheduler.runAfter(delay, internal.stripe.sendPaymentConfirmed, {
-        ...args,
-        attempt: args.attempt + 1,
-      });
+      await ctx.scheduler.runAfter(
+        delay,
+        internal.stripe.sendPaymentConfirmed,
+        {
+          ...args,
+          attempt: args.attempt + 1,
+        },
+      );
       return;
     }
     console.warn("PostHog payment event delivery failed.");
@@ -343,6 +349,11 @@ export const fulfill = internalAction({
         const session = await stripe.checkout.sessions.retrieve(
           event.data.object.id,
         );
+        // Account add-ons are one-time payments; route them before annual orders.
+        if (session.metadata?.account_purchase_id) {
+          await applyAccountSession(ctx, session);
+          return { success: true };
+        }
         if (session.metadata?.monthly_batch_id) {
           await ctx.runAction(internal.subscriptions.handleEvent, {
             event_json: JSON.stringify(event),
@@ -470,7 +481,7 @@ async function provisionCourse(
           !candidate.active ||
           candidate.unit_amount !== price ||
           candidate.currency !== "jpy" ||
-          (isAnnual(course)
+          (!isMonthly(course)
             ? !!candidate.recurring
             : candidate.recurring?.interval !== "month" ||
               candidate.recurring.interval_count !== 1)
@@ -485,7 +496,7 @@ async function provisionCourse(
         product: product.id,
         currency: "jpy",
         unit_amount: price,
-        ...(isAnnual(course)
+        ...(!isMonthly(course)
           ? {}
           : { recurring: { interval: "month" as const, interval_count: 1 } }),
         metadata: { course_id: course._id, revision: String(revision) },

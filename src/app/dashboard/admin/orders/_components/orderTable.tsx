@@ -44,6 +44,7 @@ import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { dateDisplayFormat } from "~/lib/formatters";
+import { AccountItemList } from "~/components/billing/accountItems";
 
 export default function OrderTable({
   orders,
@@ -131,12 +132,16 @@ export default function OrderTable({
       {
         id: "student_orders",
         header: t("student_orders"),
-        cell: ({ row }) =>
-          row.original.student_orders.map((so) => (
-            <div key={so.id}>
-              {so.username} {so.amount} <PaymentPeriod payment={so} />
-            </div>
-          )),
+        cell: ({ row }) => (
+          <>
+            <AccountItemList items={row.original.account_items} />
+            {row.original.student_orders.map((so) => (
+              <div key={so.id}>
+                {so.username} {so.amount} <PaymentPeriod payment={so} />
+              </div>
+            ))}
+          </>
+        ),
       },
     ],
     [t, tc, tb],
@@ -155,6 +160,7 @@ export default function OrderTable({
         .filter(
           (order) =>
             model === "all" ||
+            (model === "account_one_time" && !!order.account_items?.length) ||
             order.student_orders.some(
               (so) => (so.billing_model ?? "annual_purchase") === model,
             ),
@@ -207,7 +213,12 @@ export default function OrderTable({
             <SelectValue>{tb(model)}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {["all", "annual_purchase", "monthly_subscription"].map((value) => (
+            {[
+              "all",
+              "annual_purchase",
+              "monthly_subscription",
+              "account_one_time",
+            ].map((value) => (
               <SelectItem key={value} value={value}>
                 {tb(value)}
               </SelectItem>

@@ -12,7 +12,21 @@ export const createCourse = internalMutation({
   },
   handler: async (ctx, args) => {
     validatePrice(args.price);
-    if ((args.billing_model ?? "annual_purchase") === "monthly_subscription") {
+    if (args.billing_model === "account_one_time") {
+      if (args.parent_course_id)
+        throw new Error("Account add-ons do not have a parent course");
+      // Member content is keyed to a single account add-on (REM Starter).
+      const existing = (await ctx.db.query("course").collect()).find(
+        (c) =>
+          c.billing_model === "account_one_time" &&
+          c.status === "active" &&
+          c.course_name !== args.course_name,
+      );
+      if (existing)
+        throw new Error("Only one active account add-on is supported");
+    } else if (
+      (args.billing_model ?? "annual_purchase") === "monthly_subscription"
+    ) {
       const parent = args.parent_course_id
         ? await ctx.db.get(args.parent_course_id)
         : null;
@@ -111,6 +125,19 @@ export const editCourse = adminMutation({
         throw new Error("Course name already exists");
       args.course_name = name;
     }
+    if (
+      args.status === "active" &&
+      course.status !== "active" &&
+      course.billing_model === "account_one_time"
+    ) {
+      const other = (await ctx.db.query("course").collect()).find(
+        (c) =>
+          c._id !== course._id &&
+          c.billing_model === "account_one_time" &&
+          c.status === "active",
+      );
+      if (other) throw new Error("Only one active account add-on is supported");
+    }
     if (args.price !== undefined && args.price !== course.price)
       throw new Error(
         "Use stripe.updateCoursePricing to update billing prices",
@@ -154,6 +181,29 @@ export const setAddonParent = adminMutation({
     if (subscription || attempt)
       throw new Error("Existing billing records require a reviewed migration");
     await ctx.db.patch(course._id, { parent_course_id: parent._id });
+  },
+});
+
+/** Bundle an account add-on into a monthly product, or clear the bundle. */
+export const setIncludedCourse = adminMutation({
+  args: {
+    course_id: v.id("course"),
+    included_course_id: v.optional(v.id("course")),
+  },
+  handler: async (ctx, args) => {
+    if (ctx.user.role !== "admin" && ctx.user.role !== "god")
+      throw new Error("Global admin access required");
+    const course = await ctx.db.get(args.course_id);
+    if (!course || course.billing_model !== "monthly_subscription")
+      throw new Error("Only monthly products can include an account add-on");
+    if (args.included_course_id) {
+      const included = await ctx.db.get(args.included_course_id);
+      if (!included || included.billing_model !== "account_one_time")
+        throw new Error("Included product must be an account add-on");
+    }
+    await ctx.db.patch(course._id, {
+      includes_course_id: args.included_course_id,
+    });
   },
 });
 

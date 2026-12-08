@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as accountCheckout from "../accountCheckout.js";
+import type * as accountPurchases from "../accountPurchases.js";
 import type * as annualBilling from "../annualBilling.js";
 import type * as auth from "../auth.js";
 import type * as authEmail from "../authEmail.js";
@@ -17,7 +19,9 @@ import type * as email from "../email.js";
 import type * as http from "../http.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_authAdminGuard from "../lib/authAdminGuard.js";
+import type * as lib_authAdminOptions from "../lib/authAdminOptions.js";
 import type * as lib_billing from "../lib/billing.js";
+import type * as lib_paymentAnalytics from "../lib/paymentAnalytics.js";
 import type * as lib_stripeBilling from "../lib/stripeBilling.js";
 import type * as mutations_activation_code from "../mutations/activation_code.js";
 import type * as mutations_cart from "../mutations/cart.js";
@@ -51,6 +55,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  accountCheckout: typeof accountCheckout;
+  accountPurchases: typeof accountPurchases;
   annualBilling: typeof annualBilling;
   auth: typeof auth;
   authEmail: typeof authEmail;
@@ -60,7 +66,9 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/auth": typeof lib_auth;
   "lib/authAdminGuard": typeof lib_authAdminGuard;
+  "lib/authAdminOptions": typeof lib_authAdminOptions;
   "lib/billing": typeof lib_billing;
+  "lib/paymentAnalytics": typeof lib_paymentAnalytics;
   "lib/stripeBilling": typeof lib_stripeBilling;
   "mutations/activation_code": typeof mutations_activation_code;
   "mutations/cart": typeof mutations_cart;

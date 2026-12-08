@@ -576,7 +576,8 @@
         "save_error": "Your changes could not be saved. Please try again.",
         "checkout_error": "Checkout could not be started. Please try again.",
         "cart_missing": "Your cart could not be found. Please return to your students and try again."
-      }
+      },
+      "rem_starter": "REM Starter"
     }
   },
   "billing": {
@@ -711,6 +712,53 @@
     "expired": "Expired",
     "complete_payment": "Complete invoice payment / authentication",
     "task_count": "Pending platform changes: {count}",
-    "pending_tasks": "Open activation / deactivation queue"
+    "pending_tasks": "Open activation / deactivation queue",
+    "account_one_time": "Account add-on · One-time payment",
+    "one_time": "one-time",
+    "includes_account_addon": "Includes account add-on",
+    "account_one_time_payment": "One-time purchase"
+  },
+  "account_addon": {
+    "loading": "Loading…",
+    "title": "REM Starter",
+    "description": "Getting-started videos and a guide for families beginning Raz-Plus at home. Purchased once for your account and shared by everyone in your family.",
+    "back_members": "Back to member page",
+    "confirming_payment": "Confirming your payment with Stripe. This page updates automatically.",
+    "checkout_error": "Checkout could not be started. Please try again or contact us.",
+    "owned_title": "Your REM Starter materials",
+    "included_title": "Included with your REM subscription",
+    "child_video": "Getting started video for children",
+    "parent_video": "Getting started video for parents",
+    "guide": "A guide to getting started with Raz-Plus at home",
+    "coming_soon": "coming soon",
+    "buy_title": "Buy REM Starter",
+    "feature_1": "Getting started video for children",
+    "feature_2": "Getting started video for parents",
+    "feature_3": "A guide to getting started with Raz-Plus at home",
+    "one_time": "one-time payment (tax included)",
+    "terms": "A single card payment. Access belongs to your member account and does not renew.",
+    "buy": "Buy now",
+    "redirecting": "Opening checkout…",
+    "state_pending": "You have a checkout in progress.",
+    "resume_checkout": "Resume checkout",
+    "state_disabled": "REM Starter is not yet available for purchase.",
+    "state_unavailable": "REM Starter is not currently available.",
+    "state_annual_required": "An active annual Raz-Japan student enrollment is required to purchase REM Starter.",
+    "state_inactive": "Your account is inactive. Please contact us.",
+    "admin_title": "Account add-ons",
+    "admin_error": "The action could not be completed.",
+    "status_reserved": "Checkout reserved",
+    "status_open": "Checkout open",
+    "status_paid": "Paid",
+    "status_expired": "Expired",
+    "status_revoked": "Revoked",
+    "order": "Order",
+    "revoked_reason": "Revoked: {reason}",
+    "needs_review": "Payment needs review (possible duplicate or late payment). Check Stripe before resolving.",
+    "revoke": "Revoke access",
+    "revoke_reason": "Reason (e.g. refunded)",
+    "confirm_revoke": "Confirm revoke",
+    "cancel": "Cancel",
+    "mark_resolved": "Mark resolved"
   }
 }

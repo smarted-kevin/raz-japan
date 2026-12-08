@@ -6,6 +6,9 @@ inventory or classrooms. Each student has one add-on slot across all products,
 including pending checkouts, running subscriptions, paid canceled periods, grace,
 and subscriptions awaiting platform deactivation.
 
+One-time account add-ons (REM Starter) are owned by the member account and
+do not use this slot; see [account-addons.md](./account-addons.md).
+
 Missing billing models remain annual. Add-ons require an immutable
 `parent_course_id` pointing to an annual course. No trials, automatic refunds,
 billing-model conversion, plan switching, or learning-platform API integration.
