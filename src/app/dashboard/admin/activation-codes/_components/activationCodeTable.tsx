@@ -184,7 +184,7 @@ export default function ActivationCodeTable({
   const activationCodes = isOrgAdmin ? orgActivationCodes : allActivationCodes;
   const allCourses = useQuery(api.queries.course.getAllCourses);
   const courses = allCourses?.filter(
-    (c) => c.billing_model !== "monthly_subscription",
+    (c) => (c.billing_model ?? "annual_purchase") === "annual_purchase",
   );
   const orgs = useQuery(api.queries.organization.getAllOrganizations);
 

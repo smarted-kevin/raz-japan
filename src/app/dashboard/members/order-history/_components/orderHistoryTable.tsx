@@ -17,6 +17,10 @@ import {
 import { dateDisplayFormat, formatYen, capitalize } from "~/lib/formatters";
 import type { Id } from "@/convex/_generated/dataModel";
 import Link from "next/link";
+import {
+  AccountItemList,
+  type AccountItem,
+} from "~/components/billing/accountItems";
 
 type StudentOrderData = PaymentSnapshot & {
   id: Id<"student_order">;
@@ -35,6 +39,7 @@ type OrderData = {
   created_date: number;
   status: "created" | "pending" | "fulfilled" | "canceled" | undefined;
   student_orders: StudentOrderData[];
+  account_items?: AccountItem[];
 };
 
 export function OrderHistoryTable({ orders }: { orders: OrderData[] }) {
@@ -82,6 +87,7 @@ export function OrderHistoryTable({ orders }: { orders: OrderData[] }) {
               </TableCell>
               <TableCell>
                 <div className="flex flex-col gap-1">
+                  <AccountItemList items={order.account_items} />
                   {order.student_orders.map((student_order) => (
                     <div
                       key={student_order.id}

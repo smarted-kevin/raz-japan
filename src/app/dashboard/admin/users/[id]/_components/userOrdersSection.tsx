@@ -18,6 +18,10 @@ import { Button } from "~/components/ui/button";
 import { dateDisplayFormat, formatYen, capitalize } from "~/lib/formatters";
 import type { Id } from "@/convex/_generated/dataModel";
 import Link from "next/link";
+import {
+  AccountItemList,
+  type AccountItem,
+} from "~/components/billing/accountItems";
 import { ChevronRight } from "lucide-react";
 
 type StudentOrderData = PaymentSnapshot & {
@@ -36,6 +40,7 @@ type OrderData = {
   created_date: number;
   status: "created" | "pending" | "fulfilled" | "canceled" | undefined;
   student_orders: StudentOrderData[];
+  account_items?: AccountItem[];
 };
 
 const ORDERS_LIMIT = 5;
@@ -105,6 +110,7 @@ export function UserOrdersSection({
                         >
                           {order.order_number ?? tc("na")}
                         </Link>
+                        <AccountItemList items={order.account_items} />
                         {order.student_orders
                           .filter(
                             (so) => so.billing_model === "monthly_subscription",

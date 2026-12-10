@@ -1,5 +1,5 @@
 import { fetchQuery } from "convex/nextjs";
-import { CirclePlus, GraduationCap, Clock } from "lucide-react";
+import { BookOpen, CirclePlus, GraduationCap, Clock } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "~/components/ui/button";
 import { api } from "@/convex/_generated/api";
@@ -74,6 +74,16 @@ export default async function MemberPage() {
         >
           {t("add_monthly_subscriptions")}
           <CirclePlus className="size-[1.35rem]" />
+        </Link>
+        <Link
+          href="/dashboard/members/rem-starter"
+          className={buttonVariants({
+            variant: "outline",
+            className: "h-[3.15rem] gap-2.5 px-7 text-[0.9rem] has-[>svg]:px-7",
+          })}
+        >
+          {t("rem_starter")}
+          <BookOpen className="size-[1.35rem]" />
         </Link>
       </div>
       <Card className="w-full max-w-4xl overflow-hidden">

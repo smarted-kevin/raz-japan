@@ -138,3 +138,43 @@ test("missing classroom and expiry date render a clear fallback", async () => {
   assert.ok(html.includes("未設定 / Not available"));
   assert.ok(!html.includes("Invalid Date"));
 });
+
+test("account add-on orders list the product and omit student instructions", async () => {
+  const html = await render(
+    loaded.exports.PaymentConfirmationEmail({
+      firstName: "Sample",
+      orderId: "RAZ-TEST-002",
+      totalAmount: 1000,
+      students: [],
+      products: ["REM Starter"],
+      productsUrl: "https://example.test/dashboard/members/rem-starter",
+    }),
+  );
+  assert.match(html, /REM Starter/);
+  assert.match(
+    html,
+    /https:\/\/example\.test\/dashboard\/members\/rem-starter/,
+  );
+  assert.doesNotMatch(html, /Student Account Details/);
+  assert.doesNotMatch(html, /How to Get Started/);
+});
+
+test("email products are limited to the recipient's fulfilled order", async () => {
+  const db = new MemoryDB();
+  db.add("full_order", "account-order", {
+    order_number: "RAZ-TEST-003",
+    user_id: "owner",
+    status: "fulfilled",
+    account_items: [{ course_name: "REM Starter", amount: 1000 }],
+  });
+  const query =
+    loadBilling().load("queries/full_order").getPaymentEmailProducts;
+  const products = await query.handler(
+    { db },
+    { orderNumber: "RAZ-TEST-003", userId: "owner" },
+  );
+  assert.equal(JSON.stringify(products), JSON.stringify(["REM Starter"]));
+  await assert.rejects(
+    query.handler({ db }, { orderNumber: "RAZ-TEST-003", userId: "other" }),
+  );
+});

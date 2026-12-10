@@ -5,6 +5,7 @@ import { v } from "convex/values";
 export const billingModel = v.union(
   v.literal("annual_purchase"),
   v.literal("monthly_subscription"),
+  v.literal("account_one_time"),
 );
 export const GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -41,6 +42,67 @@ export function validatePrice(price: number) {
 
 export function isAnnual(course: Pick<Doc<"course">, "billing_model">) {
   return (course.billing_model ?? "annual_purchase") === "annual_purchase";
+}
+
+export function isMonthly(course: Pick<Doc<"course">, "billing_model">) {
+  return course.billing_model === "monthly_subscription";
+}
+
+/** One-time purchase owned by the member account, not by a student. */
+export function isAccountProduct(course: Pick<Doc<"course">, "billing_model">) {
+  return course.billing_model === "account_one_time";
+}
+
+/** True when the member owns an active, unexpired annual Raz-Japan student. */
+export async function hasActiveAnnualStudent(
+  ctx: Pick<QueryCtx, "db">,
+  userId: Id<"userTable">,
+  now = Date.now(),
+) {
+  const students = await ctx.db
+    .query("student")
+    .withIndex("by_user_id", (q) => q.eq("user_id", userId))
+    .collect();
+  for (const student of students) {
+    if (student.status !== "active" || (student.expiry_date ?? 0) <= now)
+      continue;
+    const course = await studentCourse(ctx, student);
+    if (course && isAnnual(course)) return true;
+  }
+  return false;
+}
+
+/**
+ * Account add-on access: a paid one-time purchase, or a live monthly
+ * subscription whose product bundles this add-on. Inactive accounts have none.
+ */
+export async function accountEntitlement(
+  ctx: Pick<QueryCtx, "db">,
+  user: Doc<"userTable">,
+  courseId: Id<"course">,
+  now = Date.now(),
+): Promise<"purchased" | "bundled" | null> {
+  if (user.status === "inactive") return null;
+  const purchases = await ctx.db
+    .query("account_purchase")
+    .withIndex("by_user_course", (q) =>
+      q.eq("user_id", user._id).eq("course_id", courseId),
+    )
+    .collect();
+  if (purchases.some((p) => p.status === "paid")) return "purchased";
+  const subscriptions = await ctx.db
+    .query("subscription")
+    .withIndex("by_user", (q) => q.eq("user_id", user._id))
+    .collect();
+  for (const subscription of subscriptions) {
+    if (accessDeadline(subscription) <= now) continue;
+    const course = await ctx.db.get(subscription.course_id);
+    if (course?.includes_course_id !== courseId) continue;
+    const student = await ctx.db.get(subscription.student_id);
+    if (student?.user_id === user._id && student.status !== "removed")
+      return "bundled";
+  }
+  return null;
 }
 
 export function accessDeadline(

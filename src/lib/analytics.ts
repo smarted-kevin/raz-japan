@@ -17,7 +17,7 @@ export type AnalyticsConsent =
   | "declined"
   | "undecided"
   | "unavailable";
-type CheckoutType = "annual" | "monthly";
+type CheckoutType = "annual" | "monthly" | "account";
 type AnalyticsEvent =
   | { name: "landing_page_viewed" | "get_started_clicked" | "signup_completed" }
   | { name: "checkout_started"; checkoutType: CheckoutType };
@@ -147,7 +147,12 @@ function filterEvent(event: CaptureResult | null): CaptureResult | null {
       };
     case "checkout_started": {
       const checkoutType: unknown = event.properties.checkout_type;
-      if (checkoutType !== "annual" && checkoutType !== "monthly") return null;
+      if (
+        checkoutType !== "annual" &&
+        checkoutType !== "monthly" &&
+        checkoutType !== "account"
+      )
+        return null;
       return {
         uuid,
         timestamp,

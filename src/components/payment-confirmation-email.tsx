@@ -25,6 +25,10 @@ interface PaymentConfirmationEmailProps {
     password: string;
     expiryDate?: number;
   }>;
+  /** One-time account add-ons (e.g. REM Starter) included in the order. */
+  products?: string[];
+  /** Member page where purchased account add-on content is available. */
+  productsUrl?: string;
 }
 
 export function PaymentConfirmationEmail({
@@ -34,7 +38,10 @@ export function PaymentConfirmationEmail({
   currency = "JPY",
   orderDate,
   students,
+  products = [],
+  productsUrl,
 }: PaymentConfirmationEmailProps) {
+  const hasStudents = students.length > 0;
   const formattedAmount = new Intl.NumberFormat("ja-JP", {
     style: "currency",
     currency: currency,
@@ -87,15 +94,40 @@ export function PaymentConfirmationEmail({
               )}
             </Section>
 
-            <Text style={paragraph}>
-              Your students have been activated and are ready to use. If you
-              have any questions or need assistance, please don&apos;t hesitate
-              to contact our support team.
-            </Text>
+            {products.length > 0 && (
+              <Section style={orderDetails}>
+                <Text style={label}>ご購入商品 / Purchased Items:</Text>
+                {products.map((product) => (
+                  <Text key={product} style={paragraph}>
+                    {product}
+                  </Text>
+                ))}
+                <Text style={paragraph}>
+                  会員ページからいつでもご利用いただけます。 / Available any
+                  time from your member page.
+                  {productsUrl && (
+                    <>
+                      <br />
+                      <Link href={productsUrl}>{productsUrl}</Link>
+                    </>
+                  )}
+                </Text>
+              </Section>
+            )}
 
-            <Heading as="h2" style={sectionHeading}>
-              生徒アカウント情報 / Student Account Details
-            </Heading>
+            {hasStudents && (
+              <Text style={paragraph}>
+                Your students have been activated and are ready to use. If you
+                have any questions or need assistance, please don&apos;t
+                hesitate to contact our support team.
+              </Text>
+            )}
+
+            {hasStudents && (
+              <Heading as="h2" style={sectionHeading}>
+                生徒アカウント情報 / Student Account Details
+              </Heading>
+            )}
             {students.map((student, index) => (
               <Section key={index} style={orderDetails}>
                 {[
@@ -126,52 +158,59 @@ export function PaymentConfirmationEmail({
               </Section>
             ))}
 
-            <Section lang="ja">
-              <Heading as="h2" style={sectionHeading}>
-                ご利用開始の手順
-              </Heading>
-              <ol style={steps}>
-                <li style={step}>
-                  {" "}
-                  <Link href="https://kidsa-z.com">
-                    https://kidsa-z.com
-                  </Link>{" "}
-                  にアクセスするか、Apple（iPhone・iPad）またはAndroid端末にKids
-                  A-Zアプリをダウンロードします。
-                </li>
-                <li style={step}>
-                  「Enter your teacher&apos;s
-                  username」の欄に、上記のクラス名を入力します。
-                </li>
-                <li style={step}>
-                  お子さまのユーザー名が表示されているアイコンを選択します。
-                </li>
-                <li style={step}>上記の生徒用パスワードを入力します。</li>
-                <li style={step}>さあ、楽しく学習を始めましょう！</li>
-              </ol>
-            </Section>
+            {hasStudents && (
+              <>
+                <Section lang="ja">
+                  <Heading as="h2" style={sectionHeading}>
+                    ご利用開始の手順
+                  </Heading>
+                  <ol style={steps}>
+                    <li style={step}>
+                      {" "}
+                      <Link href="https://kidsa-z.com">
+                        https://kidsa-z.com
+                      </Link>{" "}
+                      にアクセスするか、Apple（iPhone・iPad）またはAndroid端末にKids
+                      A-Zアプリをダウンロードします。
+                    </li>
+                    <li style={step}>
+                      「Enter your teacher&apos;s
+                      username」の欄に、上記のクラス名を入力します。
+                    </li>
+                    <li style={step}>
+                      お子さまのユーザー名が表示されているアイコンを選択します。
+                    </li>
+                    <li style={step}>上記の生徒用パスワードを入力します。</li>
+                    <li style={step}>さあ、楽しく学習を始めましょう！</li>
+                  </ol>
+                </Section>
 
-            <Section lang="en">
-              <Heading as="h2" style={sectionHeading}>
-                How to Get Started
-              </Heading>
-              <ol style={steps}>
-                <li style={step}>
-                  Visit{" "}
-                  <Link href="https://kidsa-z.com">https://kidsa-z.com</Link> or
-                  download the Kids A-Z app for Apple and Android devices.
-                </li>
-                <li style={step}>
-                  Enter your classroom name in the &quot;Enter your
-                  teacher&apos;s username&quot; field.
-                </li>
-                <li style={step}>
-                  Click the icon with your student&apos;s username.
-                </li>
-                <li style={step}>Enter the student password.</li>
-                <li style={step}>Enjoy!</li>
-              </ol>
-            </Section>
+                <Section lang="en">
+                  <Heading as="h2" style={sectionHeading}>
+                    How to Get Started
+                  </Heading>
+                  <ol style={steps}>
+                    <li style={step}>
+                      Visit{" "}
+                      <Link href="https://kidsa-z.com">
+                        https://kidsa-z.com
+                      </Link>{" "}
+                      or download the Kids A-Z app for Apple and Android
+                      devices.
+                    </li>
+                    <li style={step}>
+                      Enter your classroom name in the &quot;Enter your
+                      teacher&apos;s username&quot; field.
+                    </li>
+                    <li style={step}>
+                      Click the icon with your student&apos;s username.
+                    </li>
+                    <li style={step}>Enter the student password.</li>
+                    <li style={step}>Enjoy!</li>
+                  </ol>
+                </Section>
+              </>
+            )}
 
             <Text style={paragraph}>
               Best regards,

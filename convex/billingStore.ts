@@ -16,6 +16,7 @@ import {
   DAY_MS,
   GRACE_MS,
   isAnnual,
+  isMonthly,
   validatePrice,
 } from "./lib/billing";
 import { generateOrderNumber } from "./mutations/full_order";
@@ -92,7 +93,7 @@ export const reserveBatch = internalMutation({
         throw new Error("An active owned annual enrollment is required");
       if (
         !course ||
-        isAnnual(course) ||
+        !isMonthly(course) ||
         course.parent_course_id !== base._id ||
         course.status !== "active" ||
         course.provisioning_state !== "ready" ||
@@ -390,7 +391,7 @@ export const reserve = internalMutation({
     const course = await ctx.db.get(course_id);
     if (
       !course ||
-      isAnnual(course) ||
+      !isMonthly(course) ||
       course.status !== "active" ||
       course.provisioning_state !== "ready" ||
       !course.stripe_price_id
@@ -1160,6 +1161,10 @@ export const billingIssues = authedQuery({
         )
         .take(100)
     ).filter((b) => b.error);
+    const accountIssues = await ctx.db
+      .query("account_purchase")
+      .withIndex("by_error", (q) => q.gt("error", undefined))
+      .take(100);
     const issues = {
       courses: [
         ...(await ctx.db
@@ -1202,6 +1207,7 @@ export const billingIssues = authedQuery({
         ...issues.subscriptions,
         ...issues.checkouts,
         ...batchIssues,
+        ...accountIssues,
         ...tasks,
       ].map((row) => row.user_id),
     )) {
@@ -1213,8 +1219,8 @@ export const billingIssues = authedQuery({
       subscriptions: issues.subscriptions.filter((row) =>
         permitted.has(row.user_id),
       ),
-      checkouts: [...issues.checkouts, ...batchIssues].filter((row) =>
-        permitted.has(row.user_id),
+      checkouts: [...issues.checkouts, ...batchIssues, ...accountIssues].filter(
+        (row) => permitted.has(row.user_id),
       ),
       activation_tasks_count: tasks.filter((row) => permitted.has(row.user_id))
         .length,

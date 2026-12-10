@@ -30,7 +30,7 @@ export function CourseManager({ courseId }: { courseId?: Id<"course"> }) {
   const create = useAction(api.stripe.createProduct);
   const [open, setOpen] = useState(false);
   const [model, setModel] = useState<
-    "annual_purchase" | "monthly_subscription"
+    "annual_purchase" | "monthly_subscription" | "account_one_time"
   >("annual_purchase");
   const [status, setStatus] = useState("all");
   const [kind, setKind] = useState("all");
@@ -38,7 +38,7 @@ export function CourseManager({ courseId }: { courseId?: Id<"course"> }) {
   const [error, setError] = useState(false);
   if (!courses) return <p role="status">{t("loading")}</p>;
   const annual = courses.filter(
-    (c) => c.billing_model !== "monthly_subscription",
+    (c) => (c.billing_model ?? "annual_purchase") === "annual_purchase",
   );
   async function submit(form: React.FormEvent<HTMLFormElement>) {
     form.preventDefault();
@@ -97,13 +97,16 @@ export function CourseManager({ courseId }: { courseId?: Id<"course"> }) {
               value={kind}
               onChange={(e) => setKind(e.target.value)}
             >
-              {["all", "annual_purchase", "monthly_subscription"].map(
-                (value) => (
-                  <option key={value} value={value}>
-                    {t(value)}
-                  </option>
-                ),
-              )}
+              {[
+                "all",
+                "annual_purchase",
+                "monthly_subscription",
+                "account_one_time",
+              ].map((value) => (
+                <option key={value} value={value}>
+                  {t(value)}
+                </option>
+              ))}
             </select>
           </div>
         </>
@@ -154,6 +157,9 @@ export function CourseManager({ courseId }: { courseId?: Id<"course"> }) {
                 <option value="annual_purchase">{t("annual_purchase")}</option>
                 <option value="monthly_subscription">
                   {t("monthly_subscription")}
+                </option>
+                <option value="account_one_time">
+                  {t("account_one_time")}
                 </option>
               </select>
             </label>
@@ -210,13 +216,20 @@ function CourseEditor({
   const pricing = useAction(api.stripe.updateCoursePricing);
   const retry = useAction(api.stripe.retryCourseProvisioning);
   const attach = useMutation(api.mutations.course.setAddonParent);
+  const include = useMutation(api.mutations.course.setIncludedCourse);
+  const accountProducts = courses.filter(
+    (c) => c.billing_model === "account_one_time",
+  );
+  const [included, setIncluded] = useState(course.includes_course_id ?? "");
   const [name, setName] = useState(course.course_name);
   const [price, setPrice] = useState(
     String(course.pending_price ?? course.price),
   );
   const [parent, setParent] = useState(
     course.parent_course_id ??
-      courses.find((c) => c.billing_model !== "monthly_subscription")?._id,
+      courses.find(
+        (c) => (c.billing_model ?? "annual_purchase") === "annual_purchase",
+      )?._id,
   );
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -235,6 +248,12 @@ function CourseEditor({
     }
   }
   const monthly = course.billing_model === "monthly_subscription";
+  const modelLabel = t(course.billing_model ?? "annual_purchase");
+  const priceUnit = monthly
+    ? "per_month"
+    : course.billing_model === "account_one_time"
+      ? "one_time"
+      : "per_year";
 
   async function save() {
     const saved = await run(async () => {
@@ -243,6 +262,11 @@ function CourseEditor({
         await pricing({ course_id: course._id, price: Number(price) });
       if (monthly && !course.parent_course_id && parent)
         await attach({ course_id: course._id, parent_course_id: parent });
+      if (monthly && included !== (course.includes_course_id ?? ""))
+        await include({
+          course_id: course._id,
+          included_course_id: included ? (included as Id<"course">) : undefined,
+        });
     });
     if (saved) setOpen(false);
   }
@@ -253,8 +277,11 @@ function CourseEditor({
       setPrice(String(course.pending_price ?? course.price));
       setParent(
         course.parent_course_id ??
-          courses.find((c) => c.billing_model !== "monthly_subscription")?._id,
+          courses.find(
+            (c) => (c.billing_model ?? "annual_purchase") === "annual_purchase",
+          )?._id,
       );
+      setIncluded(course.includes_course_id ?? "");
       setError(false);
     }
     setOpen(nextOpen);
@@ -264,7 +291,14 @@ function CourseEditor({
     <TableRow>
       <TableCell className="font-medium">{course.course_name}</TableCell>
       <TableCell className="min-w-52 whitespace-normal">
-        <p>{t(monthly ? "monthly_subscription" : "annual_purchase")}</p>
+        <p>{modelLabel}</p>
+        {course.includes_course_id && (
+          <p className="text-muted-foreground text-xs">
+            {t("includes_account_addon")}:{" "}
+            {courses.find((c) => c._id === course.includes_course_id)
+              ?.course_name ?? t("none")}
+          </p>
+        )}
         {course.parent_course_id && (
           <p className="text-muted-foreground text-xs">
             {t("parent_course")}:{" "}
@@ -280,9 +314,7 @@ function CourseEditor({
       </TableCell>
       <TableCell>
         {formatYen(course.pending_price ?? course.price)}{" "}
-        <span className="text-muted-foreground text-xs">
-          {t(monthly ? "per_month" : "per_year")}
-        </span>
+        <span className="text-muted-foreground text-xs">{t(priceUnit)}</span>
       </TableCell>
       <TableCell>{t(course.status)}</TableCell>
       <TableCell>
@@ -320,9 +352,7 @@ function CourseEditor({
               </label>
               <div className="space-y-1">
                 <p>{t("product_type")}</p>
-                <p className="text-muted-foreground text-sm">
-                  {t(monthly ? "monthly_subscription" : "annual_purchase")}
-                </p>
+                <p className="text-muted-foreground text-sm">{modelLabel}</p>
               </div>
               {monthly && !course.parent_course_id && (
                 <label className="block space-y-1">
@@ -333,12 +363,33 @@ function CourseEditor({
                     onChange={(e) => setParent(e.target.value as Id<"course">)}
                   >
                     {courses
-                      .filter((c) => c.billing_model !== "monthly_subscription")
+                      .filter(
+                        (c) =>
+                          (c.billing_model ?? "annual_purchase") ===
+                          "annual_purchase",
+                      )
                       .map((c) => (
                         <option key={c._id} value={c._id}>
                           {c.course_name}
                         </option>
                       ))}
+                  </select>
+                </label>
+              )}
+              {monthly && (
+                <label className="block space-y-1">
+                  <span>{t("includes_account_addon")}</span>
+                  <select
+                    className="w-full rounded border p-2"
+                    value={included}
+                    onChange={(e) => setIncluded(e.target.value)}
+                  >
+                    <option value="">{t("none")}</option>
+                    {accountProducts.map((c) => (
+                      <option key={c._id} value={c._id}>
+                        {c.course_name}
+                      </option>
+                    ))}
                   </select>
                 </label>
               )}

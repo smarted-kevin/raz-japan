@@ -105,8 +105,14 @@ export default defineSchema({
     course_name: v.string(),
     parent_course_id: v.optional(v.id("course")),
     billing_model: v.optional(
-      v.union(v.literal("annual_purchase"), v.literal("monthly_subscription")),
+      v.union(
+        v.literal("annual_purchase"),
+        v.literal("monthly_subscription"),
+        v.literal("account_one_time"),
+      ),
     ),
+    // A monthly product may bundle access to an account add-on (REM Starter).
+    includes_course_id: v.optional(v.id("course")),
     provisioning_state: v.optional(
       v.union(v.literal("pending"), v.literal("ready"), v.literal("failed")),
     ),
@@ -196,6 +202,19 @@ export default defineSchema({
     promotion_id: v.optional(v.id("promotion_code")),
     updated_date: v.number(),
     order_number: v.optional(v.string()),
+    // Missing means a student order (annual or monthly).
+    order_kind: v.optional(v.literal("account")),
+    account_items: v.optional(
+      v.array(
+        v.object({
+          account_purchase_id: v.id("account_purchase"),
+          course_id: v.id("course"),
+          course_name: v.string(),
+          stripe_price_id: v.string(),
+          amount: v.number(),
+        }),
+      ),
+    ),
   })
     .index("by_user_id", ["user_id"])
     .index("by_stripe_order_id", ["stripe_order_id"])
@@ -346,6 +365,38 @@ export default defineSchema({
     .index("by_access_deadline", ["access_deadline"])
     .index("by_reconcile", ["next_reconcile_at"])
     .index("by_error", ["reconciliation_error"]),
+
+  // One-time purchases owned by the member account rather than a student.
+  account_purchase: defineTable({
+    user_id: v.id("userTable"),
+    course_id: v.id("course"),
+    course_name: v.string(),
+    stripe_price_id: v.string(),
+    amount: v.number(),
+    order_id: v.id("full_order"),
+    stripe_session_id: v.optional(v.string()),
+    stripe_payment_intent_id: v.optional(v.string()),
+    status: v.union(
+      v.literal("reserved"),
+      v.literal("open"),
+      v.literal("paid"),
+      v.literal("expired"),
+      v.literal("revoked"),
+    ),
+    created_at: v.number(),
+    expires_at: v.number(),
+    paid_at: v.optional(v.number()),
+    revoked_at: v.optional(v.number()),
+    revoked_by: v.optional(v.id("userTable")),
+    revoke_reason: v.optional(v.string()),
+    error: v.optional(v.string()),
+  })
+    .index("by_user", ["user_id"])
+    .index("by_user_course", ["user_id", "course_id"])
+    .index("by_course", ["course_id"])
+    .index("by_session", ["stripe_session_id"])
+    .index("by_status_expiry", ["status", "expires_at"])
+    .index("by_error", ["error"]),
 
   subscription_activation: defineTable({
     subscription_id: v.id("subscription"),

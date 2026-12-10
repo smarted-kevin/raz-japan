@@ -93,6 +93,7 @@ function mount(initialOrders) {
     ]),
     "~/components/ui/input": primitives(["Input"]),
     "~/components/ui/button": primitives(["Button"]),
+    "~/components/billing/accountItems": primitives(["AccountItemList"]),
     "~/components/billing/paymentPeriod": primitives([
       "PaymentPeriod",
       "InvoiceReference",
