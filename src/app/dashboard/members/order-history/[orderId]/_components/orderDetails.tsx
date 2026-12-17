@@ -16,6 +16,10 @@ import {
 } from "~/components/ui/table";
 import { dateDisplayFormat, formatYen } from "~/lib/formatters";
 import type { Id } from "@/convex/_generated/dataModel";
+import {
+  AccountItemsTable,
+  type AccountItem,
+} from "~/components/billing/accountItems";
 
 type StudentOrderData = PaymentSnapshot & {
   id: Id<"student_order">;
@@ -36,6 +40,7 @@ type OrderData = {
   status: "created" | "pending" | "fulfilled" | "canceled" | undefined;
   user_id: Id<"userTable">;
   student_orders: StudentOrderData[];
+  account_items?: AccountItem[];
 };
 
 export function OrderDetails({ order }: { order: OrderData }) {
@@ -72,53 +77,56 @@ export function OrderDetails({ order }: { order: OrderData }) {
       </div>
 
       <InvoiceReference invoiceId={order.stripe_invoice_id} />
+      <AccountItemsTable items={order.account_items} />
       {/* Students Table */}
-      <div className="overflow-hidden rounded-lg border print:rounded print:border">
-        <Table>
-          <TableHeader className="bg-primary-foreground print:bg-gray-100">
-            <TableRow className="print:border-b">
-              <TableHead className="print:font-bold print:text-black">
-                {t("username")}
-              </TableHead>
-              <TableHead className="print:font-bold print:text-black">
-                {t("expiry_date")}
-              </TableHead>
-              <TableHead className="text-right print:font-bold print:text-black">
-                {t("price")}
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {order.student_orders.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={3}
-                  className="text-muted-foreground py-8 text-center print:text-black"
-                >
-                  {t("no_students_in_order")}
-                </TableCell>
+      {!order.account_items?.length && (
+        <div className="overflow-hidden rounded-lg border print:rounded print:border">
+          <Table>
+            <TableHeader className="bg-primary-foreground print:bg-gray-100">
+              <TableRow className="print:border-b">
+                <TableHead className="print:font-bold print:text-black">
+                  {t("username")}
+                </TableHead>
+                <TableHead className="print:font-bold print:text-black">
+                  {t("expiry_date")}
+                </TableHead>
+                <TableHead className="text-right print:font-bold print:text-black">
+                  {t("price")}
+                </TableHead>
               </TableRow>
-            ) : (
-              order.student_orders.map((student_order) => (
-                <TableRow key={student_order.id} className="print:border-b">
-                  <TableCell className="font-medium print:text-black">
-                    {student_order.username}
-                    <PaymentPeriod payment={student_order} />
-                  </TableCell>
-                  <TableCell className="print:text-black">
-                    {student_order.expiry_date
-                      ? dateDisplayFormat(student_order.expiry_date)
-                      : "N/A"}
-                  </TableCell>
-                  <TableCell className="text-right print:font-medium print:text-black">
-                    {formatYen(student_order.amount)}
+            </TableHeader>
+            <TableBody>
+              {order.student_orders.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={3}
+                    className="text-muted-foreground py-8 text-center print:text-black"
+                  >
+                    {t("no_students_in_order")}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              ) : (
+                order.student_orders.map((student_order) => (
+                  <TableRow key={student_order.id} className="print:border-b">
+                    <TableCell className="font-medium print:text-black">
+                      {student_order.username}
+                      <PaymentPeriod payment={student_order} />
+                    </TableCell>
+                    <TableCell className="print:text-black">
+                      {student_order.expiry_date
+                        ? dateDisplayFormat(student_order.expiry_date)
+                        : "N/A"}
+                    </TableCell>
+                    <TableCell className="text-right print:font-medium print:text-black">
+                      {formatYen(student_order.amount)}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
 
       {/* Order Total */}
       <div className="flex justify-end print:mt-6">

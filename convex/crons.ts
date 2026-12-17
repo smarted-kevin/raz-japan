@@ -13,6 +13,11 @@ crons.interval(
   { hours: 1 },
   internal.subscriptions.reconcile,
 );
+crons.interval(
+  "reconcile-account-addons",
+  { hours: 1 },
+  internal.accountCheckout.reconcile,
+);
 
 /**
  * Daily cron job to send renewal notice emails

@@ -580,7 +580,8 @@
         "save_error": "変更を保存できませんでした。もう一度お試しください。",
         "checkout_error": "お支払いを開始できませんでした。もう一度お試しください。",
         "cart_missing": "カートが見つかりません。生徒一覧に戻ってもう一度お試しください。"
-      }
+      },
+      "rem_starter": "REMスタート"
     }
   },
   "billing": {
@@ -715,6 +716,53 @@
     "expired": "期限切れ",
     "complete_payment": "請求書のお支払い・カード認証を完了",
     "task_count": "学習プラットフォームの設定待ち：{count}件",
-    "pending_tasks": "利用開始・停止の設定待ちを確認"
+    "pending_tasks": "利用開始・停止の設定待ちを確認",
+    "account_one_time": "アカウント追加コース・買い切り",
+    "one_time": "買い切り",
+    "includes_account_addon": "含まれるアカウント追加コース",
+    "account_one_time_payment": "買い切り購入"
+  },
+  "account_addon": {
+    "loading": "読み込み中…",
+    "title": "REMスタート",
+    "description": "ご家庭でRaz-Plusを始めるためのスタートガイド動画とガイドです。会員アカウントにつき一度のご購入で、ご家族みなさまでご利用いただけます。",
+    "back_members": "会員ページへ戻る",
+    "confirming_payment": "Stripeでお支払いを確認しています。このページは自動的に更新されます。",
+    "checkout_error": "お支払い手続きを開始できませんでした。もう一度お試しいただくか、お問い合わせください。",
+    "owned_title": "REMスタートの教材",
+    "included_title": "ご契約中のREMプランに含まれています",
+    "child_video": "お子さま向けスタートガイド動画",
+    "parent_video": "保護者向けスタートガイド動画",
+    "guide": "ご家庭でRazを始めるためのガイド",
+    "coming_soon": "近日公開",
+    "buy_title": "REMスタートを購入",
+    "feature_1": "お子さま向けスタートガイド動画",
+    "feature_2": "保護者向けスタートガイド動画",
+    "feature_3": "ご家庭でRazを始めるためのガイド",
+    "one_time": "買い切り（税込）",
+    "terms": "カードでの一回払いです。ご購入は会員アカウントに紐づき、自動更新はありません。",
+    "buy": "購入する",
+    "redirecting": "お支払い画面を開いています…",
+    "state_pending": "お支払い手続きが進行中です。",
+    "resume_checkout": "お支払いを再開",
+    "state_disabled": "REMスタートはまだご購入いただけません。",
+    "state_unavailable": "REMスタートは現在ご購入いただけません。",
+    "state_annual_required": "REMスタートのご購入には、有効な年間Raz-Japan生徒アカウントが必要です。",
+    "state_inactive": "アカウントが無効になっています。お問い合わせください。",
+    "admin_title": "アカウント追加コース",
+    "admin_error": "操作を完了できませんでした。",
+    "status_reserved": "手続き予約中",
+    "status_open": "手続き中",
+    "status_paid": "支払済み",
+    "status_expired": "期限切れ",
+    "status_revoked": "取り消し済み",
+    "order": "注文",
+    "revoked_reason": "取り消し理由：{reason}",
+    "needs_review": "支払いの確認が必要です（重複または遅延の可能性）。解決済みにする前にStripeをご確認ください。",
+    "revoke": "アクセスを取り消す",
+    "revoke_reason": "理由（例：返金済み）",
+    "confirm_revoke": "取り消しを確定",
+    "cancel": "キャンセル",
+    "mark_resolved": "解決済みにする"
   }
 }

@@ -80,8 +80,12 @@ export type NewClassroomForm = {
 };
 
 export type Course = {
-  billing_model?: "annual_purchase" | "monthly_subscription";
+  billing_model?:
+    | "annual_purchase"
+    | "monthly_subscription"
+    | "account_one_time";
   parent_course_id?: Id<"course">;
+  includes_course_id?: Id<"course">;
   provisioning_state?: "pending" | "ready" | "failed";
   provisioning_error?: string;
   stripe_price_id?: string;

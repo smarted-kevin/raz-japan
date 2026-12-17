@@ -53,7 +53,7 @@ export default function AddClassroomDialog({
     defaultValues: {
       classroom_name: "",
       course_name: courses.find(
-        (c) => c.billing_model !== "monthly_subscription",
+        (c) => (c.billing_model ?? "annual_purchase") === "annual_purchase",
       )?.course_name,
       organization_name: orgs[0]?.organization_name,
       student_count: 36,
@@ -118,7 +118,8 @@ export default function AddClassroomDialog({
                             {courses
                               .filter(
                                 (c) =>
-                                  c.billing_model !== "monthly_subscription",
+                                  (c.billing_model ?? "annual_purchase") ===
+                                  "annual_purchase",
                               )
                               .map((c) => (
                                 <SelectItem key={c._id} value={c.course_name}>

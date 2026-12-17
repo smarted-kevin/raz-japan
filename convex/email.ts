@@ -88,6 +88,11 @@ export const sendPaymentConfirmationEmail = internalAction({
         internal.queries.full_order.getPaymentEmailStudents,
         { orderNumber, userId },
       );
+      const products = await ctx.runQuery(
+        internal.queries.full_order.getPaymentEmailProducts,
+        { orderNumber, userId },
+      );
+      const site = process.env.SITE_URL;
       const emailHtml = await render(
         PaymentConfirmationEmail({
           firstName: user.first_name ?? "Valued Customer",
@@ -96,6 +101,11 @@ export const sendPaymentConfirmationEmail = internalAction({
           currency: "JPY",
           orderDate: orderDate,
           students,
+          products,
+          productsUrl:
+            products.length && site
+              ? site + "/dashboard/members/rem-starter"
+              : undefined,
         }),
       );
 
@@ -137,9 +147,9 @@ export const sendRenewalNoticeEmails = internalAction({
   handler: async (ctx) => {
     try {
       // Get all users with students expiring in 1 month
-      const usersWithExpiringStudents = await ctx.runQuery(
-        internal.queries.student.getStudentsExpiringInOneMonth
-      ) as Array<{
+      const usersWithExpiringStudents = (await ctx.runQuery(
+        internal.queries.student.getStudentsExpiringInOneMonth,
+      )) as Array<{
         userId: string;
         userEmail: string;
         userFirstName: string;
@@ -152,7 +162,10 @@ export const sendRenewalNoticeEmails = internalAction({
         }>;
       }>;
 
-      if (!usersWithExpiringStudents || usersWithExpiringStudents.length === 0) {
+      if (
+        !usersWithExpiringStudents ||
+        usersWithExpiringStudents.length === 0
+      ) {
         console.log("No students expiring in 1 month");
         return { success: true, emailsSent: 0 };
       }
@@ -188,7 +201,7 @@ export const sendRenewalNoticeEmails = internalAction({
             RenewalNoticeEmail({
               firstName: userData.userFirstName,
               expiringStudents: expiringStudentsData,
-            })
+            }),
           );
 
           // Send email using Resend
@@ -197,21 +210,32 @@ export const sendRenewalNoticeEmails = internalAction({
               process.env.RESEND_FROM_EMAIL ??
               "Raz-Plus Japan <onboarding@resend.dev>",
             to: userData.userEmail,
-            subject: `Renewal Notice - ${expiringStudentsData.length} Student${expiringStudentsData.length > 1 ? 's' : ''} Expiring Soon`,
+            subject: `Renewal Notice - ${expiringStudentsData.length} Student${expiringStudentsData.length > 1 ? "s" : ""} Expiring Soon`,
             html: emailHtml,
           });
 
           if (error) {
-            console.error(`Error sending renewal email to ${userData.userEmail}:`, error);
-            errors.push(`${userData.userEmail}: ${error.message || "Failed to send email"}`);
+            console.error(
+              `Error sending renewal email to ${userData.userEmail}:`,
+              error,
+            );
+            errors.push(
+              `${userData.userEmail}: ${error.message || "Failed to send email"}`,
+            );
             continue;
           }
 
-          console.log(`Renewal notice sent to ${userData.userEmail} for ${expiringStudentsData.length} student(s)`);
+          console.log(
+            `Renewal notice sent to ${userData.userEmail} for ${expiringStudentsData.length} student(s)`,
+          );
           emailsSent++;
         } catch (err) {
-          const errorMessage = (err as { message?: string }).message ?? "Unknown error";
-          console.error(`Exception sending renewal email to ${userData.userEmail}:`, err);
+          const errorMessage =
+            (err as { message?: string }).message ?? "Unknown error";
+          console.error(
+            `Exception sending renewal email to ${userData.userEmail}:`,
+            err,
+          );
           errors.push(`${userData.userEmail}: ${errorMessage}`);
         }
       }
@@ -230,4 +254,3 @@ export const sendRenewalNoticeEmails = internalAction({
     }
   },
 });
-

@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { type Id } from "../_generated/dataModel";
+import { type Doc, type Id } from "../_generated/dataModel";
 import { internalQuery } from "../_generated/server";
 import {
   adminQuery,
@@ -7,6 +7,15 @@ import {
   canAccessUser,
   requireUserAccess,
 } from "../lib/auth";
+
+/** One-time account add-on lines; empty for student orders. */
+function accountItems(order: Doc<"full_order">) {
+  return (order.account_items ?? []).map((item) => ({
+    course_id: item.course_id,
+    course_name: item.course_name,
+    amount: item.amount,
+  }));
+}
 
 export const getAllOrders = adminQuery({
   args: {},
@@ -139,6 +148,7 @@ export const getOrdersWithUserAndStudentData = adminQuery({
           period_start: order.period_start,
           period_end: order.period_end,
           student_orders: validStudentOrders,
+          account_items: accountItems(order),
         };
       }),
     );
@@ -238,6 +248,7 @@ export const getOrderByIdWithStudentData = authedQuery({
       status: order.status,
       user_id: order.user_id,
       student_orders: validStudentOrders,
+      account_items: accountItems(order),
     };
   },
 });
@@ -314,6 +325,7 @@ export const getOrderByIdWithUserAndStudentData = adminQuery({
       first_name: user.first_name,
       last_name: user.last_name,
       student_orders: validStudentOrders,
+      account_items: accountItems(order),
     };
   },
 });
@@ -414,6 +426,7 @@ export const getOrdersByUserId = authedQuery({
           created_date: order._creationTime,
           status: order.status,
           student_orders: validStudentOrders,
+          account_items: accountItems(order),
         };
       }),
     );
@@ -487,5 +500,21 @@ export const getPaymentEmailStudents = internalQuery({
       }),
     );
     return students.filter((student) => student !== null);
+  },
+});
+
+// Account add-on lines for the recipient's own fulfilled order.
+export const getPaymentEmailProducts = internalQuery({
+  args: { orderNumber: v.string(), userId: v.id("userTable") },
+  handler: async (ctx, args) => {
+    const order = await ctx.db
+      .query("full_order")
+      .withIndex("by_order_number", (q) =>
+        q.eq("order_number", args.orderNumber),
+      )
+      .first();
+    if (!order || order.user_id !== args.userId || order.status !== "fulfilled")
+      throw new Error("Fulfilled order not found for email recipient");
+    return (order.account_items ?? []).map((item) => item.course_name);
   },
 });
