@@ -2,7 +2,6 @@
 import {
   PaymentPeriod,
   InvoiceReference,
-  type PaymentSnapshot,
 } from "~/components/billing/paymentPeriod";
 
 import { useTranslations } from "next-intl";
@@ -16,40 +15,23 @@ import {
 } from "~/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { dateDisplayFormat, formatYen, capitalize } from "~/lib/formatters";
-import type { Id } from "@/convex/_generated/dataModel";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { RefundOrderDialog, type AdminOrderData } from "./refundOrderDialog";
 import Link from "next/link";
-import {
-  AccountItemsTable,
-  type AccountItem,
-} from "~/components/billing/accountItems";
+import { AccountItemsTable } from "~/components/billing/accountItems";
 
-type StudentOrderData = PaymentSnapshot & {
-  id: Id<"student_order">;
-  amount: number;
-  order_id: Id<"full_order">;
-  order_type: "new" | "renewal" | "reactivation";
-  username: string;
-  expiry_date: number | undefined;
-  status: "active" | "inactive" | "removed";
-  activation_id: Id<"activation_code"> | undefined;
-};
-
-type AdminOrderData = {
-  order_id: Id<"full_order">;
-  order_number: string | undefined;
-  created_date: number;
-  status: "created" | "pending" | "fulfilled" | "canceled" | undefined;
-  total_amount: number;
-  stripe_invoice_id?: string;
-  user_id: Id<"userTable">;
-  email: string | undefined;
-  first_name: string | undefined;
-  last_name: string | undefined;
-  student_orders: StudentOrderData[];
-  account_items?: AccountItem[];
-};
-
-export function AdminOrderDetails({ order }: { order: AdminOrderData }) {
+export function AdminOrderDetails({
+  order: initial,
+}: {
+  order: AdminOrderData;
+}) {
+  const live = useQuery(
+    api.queries.full_order.getOrderByIdWithUserAndStudentData,
+    { id: initial.order_id },
+  );
+  const order = live ?? initial;
+  const tb = useTranslations("billing");
   const t = useTranslations("dashboard.admin.orders");
   const tc = useTranslations("dashboard.admin.common");
   const displayTotal = order.student_orders.some((so) => so.activation_id)
@@ -60,6 +42,7 @@ export function AdminOrderDetails({ order }: { order: AdminOrderData }) {
 
   return (
     <div className="space-y-6 print:space-y-4">
+      <RefundOrderDialog order={order} />
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
         <Card className="print:border print:shadow-none">
           <CardHeader className="pb-2 sm:pb-4">
@@ -81,7 +64,7 @@ export function AdminOrderDetails({ order }: { order: AdminOrderData }) {
               </span>
               <span className="text-muted-foreground">{tc("status")}</span>
               <span className="font-medium">
-                {order.status ? capitalize(order.status) : "—"}
+                {order.display_status ? tb(order.display_status) : "—"}
               </span>
             </div>
           </CardContent>

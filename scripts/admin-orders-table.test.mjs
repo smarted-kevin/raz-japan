@@ -251,3 +251,20 @@ test("Replacing loaded orders updates rows and settles the pagination reset", as
   assert.equal(view.table.getState().pagination.pageIndex, 0);
   assert.equal(view.table.getRowModel().rows.length, 3);
 });
+
+test("Refund filters match the displayed status", async () => {
+  const view = mount([
+    ...orders,
+    { ...orders[0], status: "refunded", display_status: "refunded" },
+    { ...orders[1], status: "fulfilled", display_status: "partially_refunded" },
+  ]);
+  view.render();
+  await view.settle();
+  for (const status of ["refunded", "partially_refunded"]) {
+    view.select(0, status);
+    await view.settle();
+    const rows = view.table.getFilteredRowModel().rows;
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].original.display_status, status);
+  }
+});

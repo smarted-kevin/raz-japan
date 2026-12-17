@@ -174,7 +174,7 @@ export type Student_Order = {
 };
 
 export type OrdersWithUserAndStudentData = {
-  status?: "created" | "pending" | "fulfilled" | "canceled";
+  status?: "created" | "pending" | "fulfilled" | "refunded" | "canceled";
   stripe_invoice_id?: string;
   user_id: Id<"userTable">;
   email: string | undefined;

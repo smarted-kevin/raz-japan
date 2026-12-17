@@ -98,6 +98,17 @@ export default function OrderTable({
         ),
       },
       {
+        accessorKey: "status",
+        header: tc("status"),
+        cell: ({ row }) => (
+          <span className="bg-muted inline-flex rounded-full px-2 py-0.5 text-xs">
+            {row.original.display_status
+              ? tb(row.original.display_status)
+              : tc("na")}
+          </span>
+        ),
+      },
+      {
         accessorKey: "stripe_invoice_id",
         header: tb("invoice"),
         cell: ({ row }) => (
@@ -156,7 +167,11 @@ export default function OrderTable({
   const filteredOrders = useMemo(
     () =>
       orders
-        .filter((order) => status === "all" || order.status === status)
+        .filter(
+          (order) =>
+            status === "all" ||
+            (order.display_status ?? order.status) === status,
+        )
         .filter(
           (order) =>
             model === "all" ||
@@ -199,13 +214,22 @@ export default function OrderTable({
             <SelectValue>{tb(status)}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {["all", "created", "pending", "fulfilled", "canceled"].map(
-              (value) => (
-                <SelectItem key={value} value={value}>
-                  {tb(value)}
-                </SelectItem>
-              ),
-            )}
+            {[
+              "all",
+              "created",
+              "pending",
+              "fulfilled",
+              "canceled",
+              "refunded",
+              "partially_refunded",
+              "refund_pending",
+              "refund_failed",
+              "refund_canceled",
+            ].map((value) => (
+              <SelectItem key={value} value={value}>
+                {tb(value)}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <Select value={model} onValueChange={setModel}>

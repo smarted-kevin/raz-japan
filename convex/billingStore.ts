@@ -226,6 +226,7 @@ export const recordBatchPayment = internalMutation({
       user_id: b.user_id,
       total_amount: b.total,
       stripe_order_id: args.session_id,
+      stripe_payment_intent_id: args.payment_intent_id,
       currency: "jpy",
       period_start: args.paid_at,
       period_end: args.paid_through,

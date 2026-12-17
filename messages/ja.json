@@ -580,7 +580,33 @@
       "rem_starter": "REMスタート"
     }
   },
+  "refund": {
+    "title": "返金する",
+    "details": "返金情報",
+    "warning": "残額を元のお支払い方法に返金します。返金は取り消せません。ご利用権限と継続課金はそのまま維持されます。",
+    "order": "注文番号 {number} ・ お支払い額 {amount}",
+    "late": "購入から7日間の返金期限を過ぎています。例外として返金してよいかご確認ください。",
+    "reason": "返金理由",
+    "requested_by_customer": "お客様のご希望",
+    "duplicate": "重複払い",
+    "fraudulent": "不正利用",
+    "expired_uncaptured_charge": "決済承認の期限切れ",
+    "other": "その他",
+    "cancel": "キャンセル",
+    "busy": "返金処理中…",
+    "confirm": "{amount}を返金する",
+    "error": "返金結果を確認できませんでした。注文とStripeの最新状況を確認してから再度お試しください。",
+    "totals": "お支払い額 {original} ・ 返金額 {refunded} ・ 差引額 {net}",
+    "date": "直近の返金日 {date}",
+    "admin": "管理画面",
+    "stripe": "Stripe"
+  },
   "billing": {
+    "refunded": "返金済み",
+    "partially_refunded": "一部返金済み",
+    "refund_pending": "返金処理中",
+    "refund_failed": "返金失敗",
+    "refund_canceled": "返金キャンセル済み",
     "retry_checkout": "再試行",
     "batch_limit": "1回のお支払いで選択できる生徒は100名までです。",
     "add_monthly_subscriptions": "月額サブスクリプションを追加",

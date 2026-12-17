@@ -8,6 +8,25 @@ import {
   requireUserAccess,
 } from "../lib/auth";
 
+function displayStatus(order: Doc<"full_order">) {
+  if (order.status === "refunded") return order.status;
+  if (order.refund_status === "pending") return "refund_pending";
+  if (order.refund_status === "failed") return "refund_failed";
+  if (order.refund_status === "canceled") return "refund_canceled";
+  if (order.refunded_amount) return "partially_refunded";
+  return order.status;
+}
+
+function publicOrder(order: Doc<"full_order"> | null) {
+  if (!order) return null;
+  const result = { ...order };
+  delete result.refunded_by;
+  delete result.refund_lock;
+  delete result.refund_reason;
+  delete result.refund_revision;
+  return result;
+}
+
 /** One-time account add-on lines; empty for student orders. */
 function accountItems(order: Doc<"full_order">) {
   return (order.account_items ?? []).map((item) => ({
@@ -46,6 +65,7 @@ export const getOrdersWithUserAndStudentData = adminQuery({
         v.literal("created"),
         v.literal("pending"),
         v.literal("fulfilled"),
+        v.literal("refunded"),
         v.literal("canceled"),
       ),
     ),
@@ -141,6 +161,7 @@ export const getOrdersWithUserAndStudentData = adminQuery({
           order_id: order._id,
           created_date: order._creationTime,
           status: order.status,
+          display_status: displayStatus(order),
           order_number: order.order_number,
           subscription_id: order.subscription_id,
           stripe_invoice_id: order.stripe_invoice_id,
@@ -166,7 +187,7 @@ export const getOrderById = authedQuery({
       const owner = await ctx.db.get(order.user_id);
       if (owner) requireUserAccess(ctx.user, owner);
     }
-    return order;
+    return publicOrder(order);
   },
 });
 
@@ -319,6 +340,22 @@ export const getOrderByIdWithUserAndStudentData = adminQuery({
       period_end: order.period_end,
       created_date: order._creationTime,
       status: order.status,
+      display_status: displayStatus(order),
+      can_refund:
+        (ctx.user.role === "admin" || ctx.user.role === "god") &&
+        order.status === "fulfilled" &&
+        order.total_amount > 0 &&
+        order.refund_status !== "pending" &&
+        Boolean(
+          order.stripe_order_id ||
+            order.stripe_invoice_id ||
+            order.stripe_payment_intent_id,
+        ),
+      refunded_amount: order.refunded_amount,
+      refund_reason: order.refund_reason,
+      refund_source: order.refund_source,
+      refunded_at: order.refunded_at,
+      stripe_refund_id: order.stripe_refund_id,
       total_amount: order.total_amount,
       user_id: user._id,
       email: user.email,
@@ -343,7 +380,7 @@ export const getOrderByStripeId = authedQuery({
       const owner = await ctx.db.get(order.user_id);
       if (owner) requireUserAccess(ctx.user, owner);
     }
-    return order;
+    return publicOrder(order);
   },
 });
 
@@ -425,6 +462,7 @@ export const getOrdersByUserId = authedQuery({
           period_end: order.period_end,
           created_date: order._creationTime,
           status: order.status,
+          display_status: displayStatus(order),
           student_orders: validStudentOrders,
           account_items: accountItems(order),
         };
