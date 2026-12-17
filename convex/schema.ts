@@ -389,6 +389,7 @@ export default defineSchema({
     revoked_at: v.optional(v.number()),
     revoked_by: v.optional(v.id("userTable")),
     revoke_reason: v.optional(v.string()),
+    duplicate_payment: v.optional(v.boolean()),
     error: v.optional(v.string()),
   })
     .index("by_user", ["user_id"])

@@ -79,15 +79,12 @@ export async function hasActiveAnnualStudent(
 export async function accountEntitlement(
   ctx: Pick<QueryCtx, "db">,
   user: Doc<"userTable">,
-  courseId: Id<"course">,
   now = Date.now(),
 ): Promise<"purchased" | "bundled" | null> {
   if (user.status === "inactive") return null;
   const purchases = await ctx.db
     .query("account_purchase")
-    .withIndex("by_user_course", (q) =>
-      q.eq("user_id", user._id).eq("course_id", courseId),
-    )
+    .withIndex("by_user", (q) => q.eq("user_id", user._id))
     .collect();
   if (purchases.some((p) => p.status === "paid")) return "purchased";
   const subscriptions = await ctx.db
@@ -97,7 +94,10 @@ export async function accountEntitlement(
   for (const subscription of subscriptions) {
     if (accessDeadline(subscription) <= now) continue;
     const course = await ctx.db.get(subscription.course_id);
-    if (course?.includes_course_id !== courseId) continue;
+    // The single Starter content library remains available when sales stop.
+    if (!course || !isMonthly(course) || !course.includes_course_id) continue;
+    const included = await ctx.db.get(course.includes_course_id);
+    if (!included || !isAccountProduct(included)) continue;
     const student = await ctx.db.get(subscription.student_id);
     if (student?.user_id === user._id && student.status !== "removed")
       return "bundled";
