@@ -581,6 +581,7 @@
     }
   },
   "refund": {
+    "changed": "The refundable balance or order status changed. Close this dialog and review the order before confirming a new refund.",
     "title": "Refund Order",
     "details": "Refund details",
     "warning": "This returns the remaining balance to the original payment method and cannot be undone. Access and recurring billing will continue.",

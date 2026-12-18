@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { getAuthenticatedUser } from "./lib/auth";
+import { getAuthenticatedUser, requireUserAccess } from "./lib/auth";
 
 export const lookup = internalQuery({
   args: {
@@ -62,8 +62,8 @@ export const page = internalQuery({
 });
 
 export const details = internalQuery({
-  args: { id: v.id("full_order") },
-  handler: async (ctx, { id }) => {
+  args: { id: v.id("full_order"), for_issue: v.optional(v.boolean()) },
+  handler: async (ctx, { id, for_issue }) => {
     const order = await ctx.db.get(id);
     if (
       !order ||
@@ -71,15 +71,19 @@ export const details = internalQuery({
       order.total_amount <= 0
     )
       throw new Error("Ineligible order");
-    const customer = (await ctx.db.get(order.user_id))?.stripe_id;
+    const owner = await ctx.db.get(order.user_id);
+    if (!owner) throw new Error("Missing order owner");
+    // Signed webhook and reconciliation jobs run without a user session.
+    if (for_issue) requireUserAccess(await getAuthenticatedUser(ctx), owner);
+    const customer = owner.stripe_id;
     if (!customer) throw new Error("Missing customer");
     return { order, customer };
   },
 });
 
 export const reserve = internalMutation({
-  args: { id: v.id("full_order"), revision: v.number() },
-  handler: async (ctx, { id, revision }) => {
+  args: { id: v.id("full_order"), revision: v.number(), amount: v.number() },
+  handler: async (ctx, { id, revision, amount }) => {
     const user = await getAuthenticatedUser(ctx);
     if (user.role !== "admin" && user.role !== "god")
       throw new Error("Global admin required");
@@ -88,10 +92,14 @@ export const reserve = internalMutation({
     if (
       !o ||
       o.status !== "fulfilled" ||
+      o.total_amount - (o.refunded_amount ?? 0) !== amount ||
       (o.refund_revision ?? 0) !== revision ||
       (o.refund_lock ?? 0) > now - 120000
     )
       throw new Error("Refresh the order");
+    const owner = await ctx.db.get(o.user_id);
+    if (!owner) throw new Error("Missing order owner");
+    requireUserAccess(user, owner);
     await ctx.db.patch(id, { refund_lock: now, refund_revision: revision + 1 });
     return now;
   },

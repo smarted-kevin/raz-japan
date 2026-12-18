@@ -33,13 +33,20 @@ export function RefundOrderDialog({ order }: { order: AdminOrderData }) {
   const [reason, setReason] = useState<(typeof reasons)[number]>(reasons[0]);
   const paid = order.total_amount;
   const refunded = order.refunded_amount ?? 0;
-  const remaining = formatYen(paid - refunded);
+  const [confirmedAmount, setConfirmedAmount] = useState(0);
+  const changed =
+    open && !busy && (!order.can_refund || confirmedAmount !== paid - refunded);
 
   async function confirm() {
+    if (changed || busy) return;
     setBusy(true);
     setError(false);
     try {
-      await issue({ id: order.order_id, reason });
+      await issue({
+        id: order.order_id,
+        reason,
+        expected_amount: confirmedAmount,
+      });
       setOpen(false);
     } catch {
       setError(true);
@@ -66,7 +73,7 @@ export function RefundOrderDialog({ order }: { order: AdminOrderData }) {
             {t("totals", {
               original: formatYen(paid),
               refunded: formatYen(refunded),
-              net: remaining,
+              net: formatYen(paid - refunded),
             })}
           </p>
           {order.refunded_at && (
@@ -97,6 +104,7 @@ export function RefundOrderDialog({ order }: { order: AdminOrderData }) {
         onOpenChange={(value) => {
           if (busy) return;
           if (value) {
+            setConfirmedAmount(paid - refunded);
             setLate(Date.now() - order.created_date > 7 * 86400000);
             setError(false);
           }
@@ -149,7 +157,13 @@ export function RefundOrderDialog({ order }: { order: AdminOrderData }) {
               ))}
             </select>
           </label>
-          {error && failed}
+          {changed ? (
+            <p className="text-destructive text-sm" role="alert">
+              {t("changed")}
+            </p>
+          ) : (
+            error && failed
+          )}
           <DialogFooter>
             <Button
               variant="outline"
@@ -159,8 +173,14 @@ export function RefundOrderDialog({ order }: { order: AdminOrderData }) {
               {t("cancel")}
             </Button>
             {order.can_refund && (
-              <Button variant="destructive" disabled={busy} onClick={confirm}>
-                {busy ? t("busy") : t("confirm", { amount: remaining })}
+              <Button
+                variant="destructive"
+                disabled={busy || changed}
+                onClick={confirm}
+              >
+                {busy
+                  ? t("busy")
+                  : t("confirm", { amount: formatYen(confirmedAmount) })}
               </Button>
             )}
           </DialogFooter>

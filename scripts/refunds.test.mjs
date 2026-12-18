@@ -64,9 +64,10 @@ function setup(fields = { stripe_order_id: "cs_test" }) {
     stripe,
     env: { STRIPE_WEBHOOK_SECRET: "test" },
   });
-  const issue = (role = "admin") =>
+  const issue = (role = "admin", expected_amount = 1200) =>
     load("refunds").issue.handler(context(db, role), {
       id: "order",
+      expected_amount,
       reason: "requested_by_customer",
     });
   const webhook = (payload = "refund.created", signature = "valid") =>
@@ -102,6 +103,48 @@ test("Only global admins can refund, and concurrent submissions cannot pay twice
   await assert.rejects(issue());
 });
 
+test("Only a god can refund a god-owned order", async () => {
+  const { db, issue, order, calls } = setup();
+  db.rows.get("user").role = "god";
+  await assert.rejects(issue("admin"), /User access denied/);
+  assert.equal(calls.length, 0);
+  assert.equal(order().refund_lock, undefined);
+  await issue("god");
+  assert.equal(order().status, "refunded");
+});
+
+test("The reservation rechecks owner access after Stripe inspection", async () => {
+  const { db, load, context, order } = setup();
+  const ctx = context(db, "admin");
+  const store = load("refundStore");
+  await store.details.handler(ctx, { id: "order", for_issue: true });
+  db.rows.get("user").role = "god";
+  await assert.rejects(
+    store.reserve.handler(ctx, { id: "order", revision: 0, amount: 1200 }),
+    /User access denied/,
+  );
+  assert.equal(order().refund_lock, undefined);
+});
+
+test("A failed partial refund cannot increase the amount already confirmed", async () => {
+  const { refunds, webhook, issue, calls, order } = setup();
+  refunds.push({
+    id: "re_partial",
+    amount: 800,
+    status: "succeeded",
+    created: 10,
+  });
+  await webhook();
+  const confirmed = order().total_amount - order().refunded_amount;
+  assert.equal(confirmed, 400);
+  refunds[0].status = "failed";
+  await webhook("refund.failed");
+  await assert.rejects(issue("admin", confirmed), /Refresh the order/);
+  assert.equal(calls.length, 0);
+  await issue("admin", 1200);
+  assert.equal(calls[0].params.amount, 1200);
+});
+
 test("Signed events use current Stripe state and a god can refund only the remainder", async () => {
   const { webhook, order, refunds, issue, calls } = setup({
     stripe_invoice_id: "in_test",
@@ -123,7 +166,9 @@ test("Signed events use current Stripe state and a god can refund only the remai
   await webhook("charge.refunded");
   assert.equal(order().status, "fulfilled");
   assert.equal(order().refunded_amount, 400);
-  await issue("god");
+  await assert.rejects(issue("god", 1200), /Refresh the order/);
+  assert.equal(calls.length, 0);
+  await issue("god", 800);
   assert.equal(calls[0].params.amount, 800);
   await webhook("refund.failed");
   assert.equal(order().status, "refunded");

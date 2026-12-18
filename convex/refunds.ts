@@ -32,13 +32,17 @@ async function inspect(
   ctx: ActionCtx,
   stripe: Stripe,
   id: Id<"full_order">,
-  expected?: string,
+  options: { expectedPayment?: string; forIssue?: boolean } = {},
 ) {
   const { order, customer } = await ctx.runQuery(internal.refundStore.details, {
     id,
+    for_issue: options.forIssue,
   });
   const payment = await paymentFor(stripe, order);
-  if (!payment || (expected && expected !== payment))
+  if (
+    !payment ||
+    (options.expectedPayment && options.expectedPayment !== payment)
+  )
     throw new Error("Payment not linked");
   const intent = await stripe.paymentIntents.retrieve(payment);
   if (
@@ -139,7 +143,7 @@ export async function handleRefund(
       throw new Error("Order not yet available");
   }
   if (id) {
-    const state = await inspect(ctx, stripe, id, payment);
+    const state = await inspect(ctx, stripe, id, { expectedPayment: payment });
     if (!state.refunds.length) throw new Error("Refund not yet visible");
     await ctx.runMutation(internal.refundStore.save, summary(state));
   }
@@ -148,14 +152,15 @@ export async function handleRefund(
 export const issue = action({
   args: {
     id: v.id("full_order"),
+    expected_amount: v.number(),
     reason: v.union(v.literal("requested_by_customer"), v.literal("duplicate")),
   },
-  handler: async (ctx, { id, reason }): Promise<void> => {
+  handler: async (ctx, { id, reason, expected_amount }): Promise<void> => {
     const user = await ctx.runQuery(internal.billingStore.payer, {});
     if (user.role !== "admin" && user.role !== "god")
       throw new Error("Global admin required");
     const stripe = stripeClient();
-    const state = await inspect(ctx, stripe, id);
+    const state = await inspect(ctx, stripe, id, { forIssue: true });
     const current = summary(state);
     const { order, payment, refunds } = state;
     if (order.status !== "fulfilled") throw new Error("Ineligible order");
@@ -167,15 +172,24 @@ export const issue = action({
       await ctx.runMutation(internal.refundStore.save, current);
       throw new Error("Refresh the order before refunding");
     }
+    // The dialog amount is a precondition. Only the verified balance goes to Stripe.
+    const amount = order.total_amount - current.amount;
+    if (
+      !Number.isSafeInteger(amount) ||
+      amount <= 0 ||
+      expected_amount !== amount
+    )
+      throw new Error("Refresh the order before refunding");
     const lock = await ctx.runMutation(internal.refundStore.reserve, {
       id,
+      amount,
       revision: current.revision,
     });
     try {
       const refund = await stripe.refunds.create(
         {
           payment_intent: payment,
-          amount: order.total_amount - current.amount,
+          amount,
           reason,
           metadata: { raz_order: id, raz_admin: user._id },
         },
