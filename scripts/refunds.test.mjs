@@ -226,3 +226,65 @@ test("Activation, canceled and unpaid orders cannot initiate a refund", async ()
     assert.equal(calls.length, 0);
   }
 });
+
+test("Refunds of duplicate, revoked or canceled payments are acknowledged without retries", async () => {
+  const account = (purchase) => ({
+    status: "pending",
+    order_kind: "account",
+    stripe_order_id: "cs_test",
+    account_items: [
+      {
+        account_purchase_id: "purchase",
+        course_id: "course",
+        course_name: "Add-on",
+        stripe_price_id: "price_test",
+        amount: 1200,
+      },
+    ],
+    purchase,
+  });
+  for (const fields of [
+    account({ status: "expired", duplicate_payment: true }),
+    account({ status: "expired", stripe_payment_intent_id: "pi_test" }),
+    account({ status: "revoked" }),
+    { status: "canceled", stripe_order_id: "cs_test" },
+  ]) {
+    const { purchase, ...orderFields } = fields;
+    const { db, webhook, order, refunds } = setup(orderFields);
+    if (purchase)
+      db.add("account_purchase", "purchase", {
+        user_id: "user",
+        order_id: "order",
+        stripe_session_id: "cs_test",
+        amount: 1200,
+        ...purchase,
+      });
+    const before = structuredClone(order());
+    refunds.push({
+      id: "re_dup",
+      status: "succeeded",
+      amount: 1200,
+      created: 10,
+    });
+    for (const type of ["refund.created", "refund.updated", "charge.refunded"])
+      assert.ok((await webhook(type)).success);
+    assert.deepEqual(order(), before);
+  }
+  // An order still awaiting its delayed fulfillment event keeps retrying.
+  const { db, webhook, order, refunds } = setup(account({ status: "open" }));
+  db.add("account_purchase", "purchase", {
+    user_id: "user",
+    order_id: "order",
+    stripe_session_id: "cs_test",
+    amount: 1200,
+    status: "open",
+  });
+  refunds.push({
+    id: "re_early",
+    status: "succeeded",
+    amount: 1200,
+    created: 10,
+  });
+  assert.equal((await webhook("refund.created")).success, false);
+  assert.equal(order().refund_status, undefined);
+});

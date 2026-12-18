@@ -142,6 +142,10 @@ export async function handleRefund(
     )
       throw new Error("Order not yet available");
   }
+  // Refunds of duplicate, revoked or canceled payments are acknowledged so
+  // Stripe does not retry an event that can never be applied to an order.
+  if (id && (await ctx.runQuery(internal.refundStore.unfulfillable, { id })))
+    return;
   if (id) {
     const state = await inspect(ctx, stripe, id, { expectedPayment: payment });
     if (!state.refunds.length) throw new Error("Refund not yet visible");

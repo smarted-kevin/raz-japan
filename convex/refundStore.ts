@@ -39,6 +39,37 @@ export const lookup = internalQuery({
   },
 });
 
+/**
+ * True when the order will never be fulfilled, so a refund of its payment is a
+ * manual correction (duplicate, revoked or canceled payment) with nothing to sync.
+ * Pending orders awaiting a delayed fulfillment event return false and retry.
+ */
+export const unfulfillable = internalQuery({
+  args: { id: v.id("full_order") },
+  handler: async (ctx, { id }) => {
+    const order = await ctx.db.get(id);
+    if (!order) return false;
+    if (order.status === "fulfilled" || order.status === "refunded")
+      return false;
+    if (order.status === "canceled") return true;
+    const items = order.account_items ?? [];
+    if (!items.length) return false;
+    for (const item of items) {
+      const purchase = await ctx.db.get(item.account_purchase_id);
+      if (
+        !purchase ||
+        !(
+          purchase.duplicate_payment ||
+          purchase.status === "expired" ||
+          purchase.status === "revoked"
+        )
+      )
+        return false;
+    }
+    return true;
+  },
+});
+
 export const page = internalQuery({
   args: { cursor: v.union(v.string(), v.null()) },
   handler: async (ctx, { cursor }) => {
