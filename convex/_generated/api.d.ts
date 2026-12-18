@@ -45,6 +45,8 @@ import type * as queries_session from "../queries/session.js";
 import type * as queries_student from "../queries/student.js";
 import type * as queries_student_order from "../queries/student_order.js";
 import type * as queries_users from "../queries/users.js";
+import type * as refundStore from "../refundStore.js";
+import type * as refunds from "../refunds.js";
 import type * as stripe from "../stripe.js";
 import type * as subscriptions from "../subscriptions.js";
 
@@ -92,6 +94,8 @@ declare const fullApi: ApiFromModules<{
   "queries/student": typeof queries_student;
   "queries/student_order": typeof queries_student_order;
   "queries/users": typeof queries_users;
+  refundStore: typeof refundStore;
+  refunds: typeof refunds;
   stripe: typeof stripe;
   subscriptions: typeof subscriptions;
 }>;

@@ -15,7 +15,7 @@ import {
 } from "~/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
-import { dateDisplayFormat, formatYen, capitalize } from "~/lib/formatters";
+import { dateDisplayFormat, formatYen } from "~/lib/formatters";
 import type { Id } from "@/convex/_generated/dataModel";
 import Link from "next/link";
 import {
@@ -38,7 +38,8 @@ type OrderData = {
   total_amount: number;
   order_number: string | undefined;
   created_date: number;
-  status: "created" | "pending" | "fulfilled" | "canceled" | undefined;
+  display_status?: string;
+  status: "created" | "pending" | "fulfilled" | "refunded" | "canceled" | undefined;
   student_orders: StudentOrderData[];
   account_items?: AccountItem[];
 };
@@ -53,6 +54,7 @@ export function UserOrdersSection({
   orders: OrderData[];
 }) {
   const t = useTranslations("dashboard.admin.users");
+  const tb = useTranslations("billing");
   const tc = useTranslations("dashboard.admin.common");
   const displayedOrders = [...orders]
     .sort((a, b) => b.created_date - a.created_date)
@@ -121,7 +123,7 @@ export function UserOrdersSection({
                       </TableCell>
                       <TableCell>
                         <span className="bg-muted inline-flex items-center rounded-full px-2 py-0.5 text-xs">
-                          {order.status ? capitalize(order.status) : tc("na")}
+                          {order.display_status ? tb(order.display_status) : tc("na")}
                         </span>
                       </TableCell>
                       <TableCell className="text-right">

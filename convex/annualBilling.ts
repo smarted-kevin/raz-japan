@@ -152,6 +152,7 @@ export const prepareCheckout = internalMutation({
 export const fulfillOrder = internalMutation({
   args: {
     session_id: v.string(),
+    payment_intent_id: v.optional(v.string()),
     order_id: v.optional(v.id("full_order")),
     cart_id: v.optional(v.id("cart")),
     amount: v.number(),
@@ -178,7 +179,8 @@ export const fulfillOrder = internalMutation({
       order.total_amount !== args.amount
     )
       throw new Error("Annual payment mismatch");
-    if (order.status === "fulfilled") return null;
+    if (order.status === "fulfilled" || order.status === "refunded")
+      return null;
     if (order.status === "canceled")
       throw new Error("Canceled order payment requires review");
     let snapshot = order.purchase_snapshot;
@@ -252,6 +254,7 @@ export const fulfillOrder = internalMutation({
     }
     await ctx.db.patch(order._id, {
       stripe_order_id: args.session_id,
+      stripe_payment_intent_id: args.payment_intent_id,
       purchase_snapshot: snapshot,
       status: "fulfilled",
       updated_date: now,
@@ -277,7 +280,8 @@ export const expireOrder = internalMutation({
   args: { order_id: v.id("full_order"), session_id: v.string() },
   handler: async (ctx, args) => {
     const order = await ctx.db.get(args.order_id);
-    if (!order || order.status === "fulfilled") return;
+    if (!order || order.status === "fulfilled" || order.status === "refunded")
+      return;
     if (order.stripe_order_id && order.stripe_order_id !== args.session_id)
       throw new Error("Order session mismatch");
     for (const item of order.purchase_snapshot ?? []) {

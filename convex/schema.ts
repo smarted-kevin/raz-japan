@@ -169,6 +169,23 @@ export default defineSchema({
     cart_id: v.optional(v.id("cart")),
     subscription_id: v.optional(v.id("subscription")),
     stripe_invoice_id: v.optional(v.string()),
+    stripe_payment_intent_id: v.optional(v.string()),
+    stripe_refund_id: v.optional(v.string()),
+    refund_status: v.optional(
+      v.union(
+        v.literal("pending"),
+        v.literal("succeeded"),
+        v.literal("failed"),
+        v.literal("canceled"),
+      ),
+    ),
+    refunded_amount: v.optional(v.number()),
+    refunded_at: v.optional(v.number()),
+    refunded_by: v.optional(v.id("userTable")),
+    refund_reason: v.optional(v.string()),
+    refund_source: v.optional(v.union(v.literal("admin"), v.literal("stripe"))),
+    refund_revision: v.optional(v.number()),
+    refund_lock: v.optional(v.number()),
     currency: v.optional(v.string()),
     period_start: v.optional(v.number()),
     period_end: v.optional(v.number()),
@@ -196,6 +213,7 @@ export default defineSchema({
         v.literal("created"),
         v.literal("pending"),
         v.literal("fulfilled"),
+        v.literal("refunded"),
         v.literal("canceled"),
       ),
     ),
@@ -218,6 +236,7 @@ export default defineSchema({
   })
     .index("by_user_id", ["user_id"])
     .index("by_stripe_order_id", ["stripe_order_id"])
+    .index("by_payment_intent", ["stripe_payment_intent_id"])
     .index("by_stripe_invoice", ["stripe_invoice_id"])
     .index("by_subscription", ["subscription_id"])
     .index("by_cart", ["cart_id"])

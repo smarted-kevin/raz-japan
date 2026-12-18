@@ -37,7 +37,7 @@ type OrderData = {
   stripe_invoice_id?: string;
   order_number: string | undefined;
   created_date: number;
-  status: "created" | "pending" | "fulfilled" | "canceled" | undefined;
+  status: "created" | "pending" | "fulfilled" | "refunded" | "canceled" | undefined;
   user_id: Id<"userTable">;
   student_orders: StudentOrderData[];
   account_items?: AccountItem[];

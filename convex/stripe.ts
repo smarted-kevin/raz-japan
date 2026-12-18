@@ -16,6 +16,7 @@ import {
   ensureCustomer,
   studentUsernameMetadata,
 } from "./lib/stripeBilling";
+import { handleRefund } from "./refunds";
 import { applyAccountSession } from "./accountCheckout";
 import {
   annualProductId,
@@ -343,6 +344,16 @@ export const fulfill = internalAction({
     }
     try {
       if (
+        event.type === "refund.created" ||
+        event.type === "refund.updated" ||
+        event.type === "refund.failed" ||
+        event.type === "charge.refunded"
+      ) {
+        const id = stripeObjectId(event.data.object.payment_intent);
+        if (id) await handleRefund(ctx, stripe, id);
+        return { success: true };
+      }
+      if (
         event.type === "checkout.session.completed" ||
         event.type === "checkout.session.expired"
       ) {
@@ -386,6 +397,8 @@ export const fulfill = internalAction({
               internal.annualBilling.fulfillOrder,
               {
                 session_id: session.id,
+                payment_intent_id:
+                  stripeObjectId(session.payment_intent) ?? undefined,
                 order_id: session.metadata?.order_id as
                   | Id<"full_order">
                   | undefined,

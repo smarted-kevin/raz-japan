@@ -127,7 +127,7 @@ export const updateWithStripeId = internalMutation({
     )
       throw new Error("Order session mismatch");
     if (current.status === "canceled") throw new Error("Order has expired");
-    if (current.status === "fulfilled") return;
+    if (current.status === "fulfilled" || current.status === "refunded") return;
     const updated_order = await ctx.db.patch(args.order_id, {
       stripe_order_id: args.stripe_order_id,
       status: "pending",

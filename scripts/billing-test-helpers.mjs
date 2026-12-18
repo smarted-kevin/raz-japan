@@ -129,6 +129,9 @@ export class MemoryDB {
     });
     return id;
   }
+  normalizeId(table, id) {
+    return this.rows.get(id)?.__table === table ? id : null;
+  }
   async get(id) {
     return this.rows.has(id) ? structuredClone(this.rows.get(id)) : null;
   }
@@ -173,6 +176,11 @@ export class MemoryDB {
         return query;
       },
       collect,
+      unique: async () => {
+        const rows = await collect();
+        if (rows.length > 1) throw new Error("Multiple matches");
+        return rows[0] ?? null;
+      },
       first: async () => (await collect())[0] ?? null,
       take: async (limit) => (await collect()).slice(0, limit),
       paginate: async ({ cursor, numItems }) => {

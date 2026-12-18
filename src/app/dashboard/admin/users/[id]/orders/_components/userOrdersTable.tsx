@@ -37,13 +37,15 @@ type OrderData = {
   stripe_invoice_id?: string;
   order_number: string | undefined;
   created_date: number;
-  status: "created" | "pending" | "fulfilled" | "canceled" | undefined;
+  display_status?: string;
+  status: "created" | "pending" | "fulfilled" | "refunded" | "canceled" | undefined;
   student_orders: StudentOrderData[];
   account_items?: AccountItem[];
 };
 
 export function UserOrdersTable({ orders }: { orders: OrderData[] }) {
   const t = useTranslations("dashboard.admin.users");
+  const tb = useTranslations("billing");
   const tc = useTranslations("dashboard.admin.common");
 
   if (orders.length === 0) {
@@ -91,7 +93,7 @@ export function UserOrdersTable({ orders }: { orders: OrderData[] }) {
                   </TableCell>
                   <TableCell>
                     <span className="bg-muted inline-flex items-center rounded-full px-2 py-0.5 text-xs">
-                      {order.status ? capitalize(order.status) : tc("na")}
+                      {order.display_status ? tb(order.display_status) : tc("na")}
                     </span>
                   </TableCell>
                   <TableCell>

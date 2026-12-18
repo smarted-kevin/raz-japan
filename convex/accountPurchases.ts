@@ -178,7 +178,7 @@ async function cancelOrder(
   purchase: Doc<"account_purchase">,
 ) {
   const order = await ctx.db.get(purchase.order_id);
-  if (order && order.status !== "fulfilled")
+  if (order && order.status !== "fulfilled" && order.status !== "refunded")
     await ctx.db.patch(order._id, {
       status: "canceled",
       updated_date: Date.now(),
@@ -269,6 +269,7 @@ export const fulfill = internalMutation({
     });
     await ctx.db.patch(purchase.order_id, {
       status: "fulfilled",
+      stripe_payment_intent_id: args.payment_intent_id,
       stripe_order_id: args.session_id,
       updated_date: now,
     });
