@@ -46,6 +46,19 @@ import type { api } from "@/convex/_generated/api";
 import { dateDisplayFormat } from "~/lib/formatters";
 import { AccountItemList } from "~/components/billing/accountItems";
 
+export const orderStatuses = [
+  "all",
+  "created",
+  "pending",
+  "fulfilled",
+  "canceled",
+  "refunded",
+  "partially_refunded",
+  "refund_pending",
+  "refund_failed",
+  "refund_canceled",
+];
+
 export default function OrderTable({
   orders,
 }: {
@@ -214,18 +227,7 @@ export default function OrderTable({
             <SelectValue>{tb(status)}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {[
-              "all",
-              "created",
-              "pending",
-              "fulfilled",
-              "canceled",
-              "refunded",
-              "partially_refunded",
-              "refund_pending",
-              "refund_failed",
-              "refund_canceled",
-            ].map((value) => (
+            {orderStatuses.map((value) => (
               <SelectItem key={value} value={value}>
                 {tb(value)}
               </SelectItem>
