@@ -556,3 +556,85 @@ export const getPaymentEmailProducts = internalQuery({
     return (order.account_items ?? []).map((item) => item.course_name);
   },
 });
+
+/** One row per order, including purchases without a surviving customer record. */
+export const exportOrders = adminQuery({
+  args: {
+    start: v.number(),
+    endExclusive: v.number(),
+    status: v.string(),
+    cursor: v.union(v.null(), v.string()),
+  },
+  handler: async (ctx, { start, endExclusive, status, cursor }) => {
+    if (ctx.user.role !== "god") throw new Error("Order export access denied");
+    if (
+      !Number.isSafeInteger(start) ||
+      !Number.isSafeInteger(endExclusive) ||
+      start >= endExclusive
+    )
+      throw new Error("Invalid order date range");
+
+    const { page, continueCursor, isDone } = await ctx.db
+      .query("full_order")
+      .withIndex("by_creation_time", (q) =>
+        q.gte("_creationTime", start).lt("_creationTime", endExclusive),
+      )
+      .paginate({ cursor, numItems: 50 });
+
+    const rows = await Promise.all(
+      page
+        .filter((order) => status === "all" || displayStatus(order) === status)
+        .map(async (order) => {
+          const customer = await ctx.db.get(order.user_id);
+          const subscription = order.subscription_id
+            ? await ctx.db.get(order.subscription_id)
+            : null;
+          // Annual checkouts have a purchase snapshot even before fulfillment.
+          const items = order.purchase_snapshot?.length
+            ? order.purchase_snapshot
+            : await ctx.db
+                .query("student_order")
+                .withIndex("by_order_id", (q) => q.eq("order_id", order._id))
+                .collect();
+          const lines = await Promise.all(
+            items.map(async (item) => {
+              const student = await ctx.db.get(item.student_id);
+              let name = item.course_name;
+              if (!name) {
+                const courseId =
+                  item.course_id ??
+                  ("activation_id" in item && item.activation_id
+                    ? (await ctx.db.get(item.activation_id))?.course
+                    : undefined);
+                if (courseId) name = (await ctx.db.get(courseId))?.course_name;
+              }
+              return { name, username: student?.username };
+            }),
+          );
+          return {
+            number: order.order_number,
+            stripeOrder: order.stripe_order_id,
+            email: customer?.email,
+            amount: order.total_amount,
+            products: [
+              ...lines.map((line) => line.name),
+              ...accountItems(order).map((item) => item.course_name),
+            ].join(" | "),
+            usernames: lines.map((line) => line.username).join(" | "),
+            created: order._creationTime,
+            status: displayStatus(order),
+            currency: order.currency?.toUpperCase(),
+            id: order._id,
+            customer: customer?.stripe_id,
+            payment: order.stripe_payment_intent_id,
+            invoice: order.stripe_invoice_id,
+            subscription: subscription?.stripe_subscription_id,
+            refund: order.stripe_refund_id,
+            refundStatus: order.refund_status,
+            refunded: order.refunded_amount ?? 0,
+          };
+        }),
+    );
+    return { rows, continueCursor, isDone };
+  },
+});

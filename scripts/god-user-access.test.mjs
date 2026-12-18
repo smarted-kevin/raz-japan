@@ -418,3 +418,68 @@ test('auth user list excludes god before pagination and counts without replacing
   assert.equal(calls[0][3][2].value, god.auth_id);
   assert.equal(JSON.stringify(calls[1]), JSON.stringify(calls[0][3]));
 });
+
+const { orderRange, orderCsv } = load('../src/app/dashboard/admin/orders/_components/orderExport.ts', {});
+
+test('export periods use inclusive Japanese dates across year and leap-day boundaries', () => {
+  const now = Date.parse('2026-12-31T15:00:00Z');
+  const current = orderRange('this', '', '', now);
+  const last = orderRange('last', '', '', now);
+  assert.equal(current.start, now);
+  assert.equal(current.endExclusive, Date.parse('2027-01-31T15:00:00Z'));
+  assert.equal(last.start, Date.parse('2026-11-30T15:00:00Z'));
+  assert.equal(last.endExclusive, now);
+  const leap = orderRange('custom', '2024-02-29', '2024-02-29');
+  assert.equal(leap.start, Date.parse('2024-02-28T15:00:00Z'));
+  assert.equal(leap.endExclusive, Date.parse('2024-02-29T15:00:00Z'));
+  assert.equal(orderRange('custom', '2025-02-29', '2025-03-01'), null);
+  assert.equal(orderRange('custom', '2026-03-02', '2026-03-01'), null);
+});
+
+test('only god can export orders and invalid ranges fail before querying orders', async () => {
+  const args = { start: 0, endExclusive: 100, status: 'all', cursor: null };
+  for (const role of ['user', 'admin', 'org_admin']) {
+    await assert.rejects(orderQueries.exportOrders.handler(context(role), args), /access denied/);
+  }
+  await assert.rejects(orderQueries.exportOrders.handler(context('god'), { ...args, start: 100 }), /date range/);
+});
+
+test('order CSV keeps one total per order and filters on displayed refund status', async () => {
+  const ctx = context('god');
+  const records = {
+    buyer: { email: 'buyer@example.com', stripe_id: 'cus_1' },
+    a: { username: '=SUM(1)' }, b: { username: 'student2' },
+  };
+  ctx.db.get = async id => records[id];
+  const orders = [
+    { _id: 'first', _creationTime: 0, user_id: 'buyer', status: 'fulfilled',
+      total_amount: 2000, refunded_amount: 500, stripe_payment_intent_id: 'pi_1',
+      purchase_snapshot: [{ student_id: 'a', course_name: 'A, "B"' }, { student_id: 'b', course_name: 'C' }] },
+    { _id: 'second', _creationTime: 1, user_id: 'buyer', status: 'fulfilled',
+      total_amount: 100, account_items: [{ course_name: 'Extra' }] },
+  ];
+  ctx.db.query = table => ({
+    withIndex: (_, filter) => {
+      if (table === 'student_order') return { collect: async () => [] };
+      filter({ gte: (key, start) => {
+        assert.equal(key, '_creationTime');
+        assert.equal(start, 0);
+        return { lt: (_, end) => assert.equal(end, 100) };
+      } });
+      return { paginate: async () => ({ page: orders, isDone: true, continueCursor: '' }) };
+    },
+  });
+  const run = status => orderQueries.exportOrders.handler(ctx, { start: 0, endExclusive: 100, status, cursor: null });
+  const { rows } = await run('all');
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1].products, 'Extra');
+  assert.equal(rows[1].usernames, '');
+  assert.equal((await run('fulfilled')).rows.length, 1);
+  const partial = await run('partially_refunded');
+  assert.equal(partial.rows.length, 1);
+  const csv = orderCsv(partial.rows, key => key);
+  assert.equal(csv.split('\r\n').length, 2);
+  assert.ok(csv.includes(`"buyer@example.com",2000,"A, ""B"" | C","'=SUM(1) | student2","1970-01-01 09:00:00","partially_refunded"`));
+  assert.ok(csv.includes('"cus_1","pi_1"'));
+  assert.ok(csv.endsWith(',500'));
+});
