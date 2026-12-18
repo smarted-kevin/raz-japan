@@ -6,15 +6,24 @@ import {
   User,
   Mail,
   Globe,
-  BookOpen,
+  KeyRound,
+  LogIn,
   ChevronRight,
+  type LucideIcon,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { PublicNavBar } from "~/components/ui/nav/publicNavBar";
 import { publicSiteContainerClassName } from "~/lib/public-layout";
 import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { isMemberSignupEnabled } from "~/lib/member-signup";
+
+type Step = {
+  icon: LucideIcon;
+  title: string;
+  content: ReactNode;
+};
 
 export const metadata = {
   title: "Getting Started | Raz-Plus Japan",
@@ -26,7 +35,7 @@ export default async function GettingStartedPage() {
   const t = await getTranslations("GettingStarted");
   const memberSignupEnabled = isMemberSignupEnabled();
 
-  const steps = [
+  const purchasingSteps: Step[] = [
     {
       icon: UserPlus,
       title: t(
@@ -52,12 +61,15 @@ export default async function GettingStartedPage() {
       title: t("step_3_title"),
       content: t("step_3_content"),
     },
+  ];
+
+  const studentAccessSteps: Step[] = [
     {
       icon: Globe,
-      title: t("step_4_title"),
+      title: t("student_step_1_title"),
       content: (
         <span>
-          {t("step_4_prefix")}{" "}
+          {t("student_step_1_prefix")}{" "}
           <a
             href="https://kidsa-z.com"
             target="_blank"
@@ -67,14 +79,32 @@ export default async function GettingStartedPage() {
             kidsa-z.com
             <span className="text-xs">↗</span>
           </a>{" "}
-          {t("step_4_suffix")}
+          {t("student_step_1_suffix")}
         </span>
       ),
     },
     {
-      icon: BookOpen,
-      title: t("step_5_title"),
-      content: t("step_5_content"),
+      icon: KeyRound,
+      title: t("student_step_2_title"),
+      content: t("student_step_2_content"),
+    },
+    {
+      icon: LogIn,
+      title: t("student_step_3_title"),
+      content: t("student_step_3_content"),
+    },
+  ];
+
+  const sections = [
+    {
+      id: "purchasing",
+      heading: t("purchasing_heading"),
+      steps: purchasingSteps,
+    },
+    {
+      id: "student-access",
+      heading: t("student_access_heading"),
+      steps: studentAccessSteps,
     },
   ];
 
@@ -129,37 +159,51 @@ export default async function GettingStartedPage() {
       {/* Steps */}
       <section className="bg-gradient-to-b from-[#fff8fc] to-white py-16 md:py-24">
         <div className={publicSiteContainerClassName}>
-          <div className="mx-auto max-w-2xl space-y-6">
-            {steps.map((step, index) => {
-              const Icon = step.icon;
-              return (
-                <Card
-                  key={index}
-                  className="overflow-hidden border-2 border-[#f4d5e8] bg-white shadow-sm transition-all duration-300 hover:border-[#edacd5] hover:shadow-lg"
+          <div className="mx-auto max-w-2xl space-y-14">
+            {sections.map((section) => (
+              <section
+                key={section.id}
+                aria-labelledby={`${section.id}-heading`}
+              >
+                <h2
+                  id={`${section.id}-heading`}
+                  className="mb-6 text-2xl font-bold tracking-tight text-[#8f1f69] md:text-3xl"
                 >
-                  <CardContent className="p-6 md:p-7">
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 shadow-md">
-                        <Icon className="h-6 w-6 text-white" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-2 flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
-                            {t("step_label", { number: index + 1 })}
-                          </span>
-                        </div>
-                        <h2 className="mb-3 text-lg font-bold text-gray-900 md:text-xl">
-                          {step.title}
-                        </h2>
-                        <div className="leading-relaxed text-gray-600 [&>a]:inline-flex">
-                          {step.content}
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  {section.heading}
+                </h2>
+                <ol className="space-y-6">
+                  {section.steps.map((step, index) => {
+                    const Icon = step.icon;
+                    return (
+                      <li key={index}>
+                        <Card className="overflow-hidden border-2 border-[#f4d5e8] bg-white shadow-sm transition-all duration-300 hover:border-[#edacd5] hover:shadow-lg">
+                          <CardContent className="p-6 md:p-7">
+                            <div className="flex items-start gap-4">
+                              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 shadow-md">
+                                <Icon className="h-6 w-6 text-white" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="mb-2 flex flex-wrap items-center gap-2">
+                                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                                    {t("step_label", { number: index + 1 })}
+                                  </span>
+                                </div>
+                                <h3 className="mb-3 text-lg font-bold text-gray-900 md:text-xl">
+                                  {step.title}
+                                </h3>
+                                <div className="leading-relaxed text-gray-600 [&>a]:inline-flex">
+                                  {step.content}
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            ))}
           </div>
         </div>
       </section>

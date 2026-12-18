@@ -293,6 +293,19 @@ test("live bundled monthly subscriptions grant access until paid access ends", a
     "bundled",
   );
   assert.ok(await env.store.memberAccountAddonContent.handler(env.ctx, {}));
+  // Stopping standalone sales must not change the paid monthly bundle.
+  db.rows.get("starter").status = "inactive";
+  assert.equal(
+    (await env.store.memberAccountAddon.handler(env.ctx, {})).state,
+    "bundled",
+  );
+  assert.ok(await env.store.memberAccountAddonContent.handler(env.ctx, {}));
+  db.rows.get("user").status = "inactive";
+  assert.equal(
+    await env.store.memberAccountAddonContent.handler(env.ctx, {}),
+    null,
+  );
+  db.rows.get("user").status = "active";
   db.rows.get("sub").paid_through = Date.now() - day;
   db.rows.get("sub").status = "canceled";
   assert.equal(
@@ -309,28 +322,59 @@ test("a second paid session for an owned add-on is flagged, never granted twice"
   const { _id, _creationTime, __table, ...copy } = await env.db.get(
     first.purchase_id,
   );
+  const duplicateOrder = await env.db.insert("full_order", {
+    user_id: "user",
+    total_amount: 1000,
+    status: "pending",
+    order_kind: "account",
+  });
   const stale = await env.db.insert("account_purchase", {
     ...copy,
+    order_id: duplicateOrder,
     stripe_session_id: undefined,
     status: "open",
   });
   await env.pay();
   const fulfill = env.runtime.load("accountPurchases").fulfill;
-  await env.db.transaction(() =>
-    fulfill.handler(env.ctx, {
-      id: stale,
-      session_id: "cs_duplicate",
-      customer_id: "cus_test",
-      amount: 1000,
-      currency: "jpy",
-    }),
-  );
+  const deliver = () =>
+    env.db.transaction(() =>
+      fulfill.handler(env.ctx, {
+        id: stale,
+        session_id: "cs_duplicate",
+        customer_id: "cus_test",
+        amount: 1000,
+        currency: "jpy",
+      }),
+    );
+  await deliver();
   const row = await env.db.get(stale);
   assert.equal(row.status, "expired");
   assert.match(row.error, /Duplicate/);
   assert.equal(
     env.db.table("account_purchase").filter((p) => p.status === "paid").length,
     1,
+  );
+  const admin = env.runtime.context(env.db, "admin");
+  await env.store.clearError.handler(admin, { id: stale });
+  await deliver();
+  assert.equal((await env.db.get(stale)).error, undefined);
+  await env.store.revoke.handler(admin, {
+    id: first.purchase_id,
+    reason: "Refunded",
+  });
+  await deliver();
+  assert.equal((await env.db.get(stale)).status, "expired");
+  // Previously reviewed duplicates can predate the explicit marker.
+  await env.db.patch(stale, {
+    duplicate_payment: undefined,
+    stripe_payment_intent_id: "pi_duplicate",
+  });
+  await deliver();
+  assert.equal((await env.db.get(stale)).status, "expired");
+  assert.notEqual((await env.db.get(duplicateOrder)).status, "fulfilled");
+  assert.equal(
+    await env.store.memberAccountAddonContent.handler(env.ctx, {}),
+    null,
   );
 });
 

@@ -14,14 +14,15 @@ unaffected by student removal, reassignment, or annual expiry.
   `status: "active"` and a future `expiry_date` on an annual course.
 - Each account can buy it once. Repeated clicks resume the same pending
   checkout. A second paid session for an add-on the account already owns is
-  never granted. It is flagged for refund review instead.
+  never granted. The duplicate marker survives clearing the review alert and
+  revoking the original purchase, so replayed events cannot restore access.
 - Access lasts for life while the account is active. Setting a user to
   `inactive` suspends access, and an administrator revocation (for example after
   a manual Stripe refund) removes it.
 - Monthly products can bundle the add-on with `includes_course_id`. This is set
   on the Courses admin page under "Includes account add-on". Members with live
   paid access to a bundling subscription see the Starter content while
-  subscribed.
+  subscribed, even when standalone Starter sales have stopped.
 
 ## Data
 

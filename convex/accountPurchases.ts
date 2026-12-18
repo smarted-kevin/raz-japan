@@ -229,7 +229,14 @@ export const fulfill = internalMutation({
       args.currency !== "jpy"
     )
       throw new Error("Account add-on payment mismatch");
-    if (purchase.status === "paid") return null;
+    // Clearing a review alert never makes a duplicate eligible for fulfillment.
+    // Older duplicates were stored as expired with a PaymentIntent.
+    if (
+      purchase.status === "paid" ||
+      purchase.duplicate_payment ||
+      (purchase.status === "expired" && purchase.stripe_payment_intent_id)
+    )
+      return null;
     const now = Date.now();
     if (purchase.status === "revoked") {
       await ctx.db.patch(purchase._id, {
@@ -246,6 +253,7 @@ export const fulfill = internalMutation({
       // Never grant twice; an administrator must refund the duplicate payment.
       await ctx.db.patch(purchase._id, {
         status: "expired",
+        duplicate_payment: true,
         stripe_session_id: args.session_id,
         stripe_payment_intent_id: args.payment_intent_id,
         error: "Duplicate payment for an owned add-on; review refund",
@@ -372,18 +380,7 @@ export const memberAccountAddon = authedQuery({
   args: {},
   handler: async (ctx) => {
     const course = await activeAccountProduct(ctx);
-    const owned = (
-      await ctx.db
-        .query("account_purchase")
-        .withIndex("by_user", (q) => q.eq("user_id", ctx.user._id))
-        .collect()
-    ).filter((p) => p.status === "paid");
-    // Former products keep working for members who already paid for them.
-    const ownedCourseId = owned[0]?.course_id;
-    const entitlementCourseId = ownedCourseId ?? course?._id;
-    const entitlement = entitlementCourseId
-      ? await accountEntitlement(ctx, ctx.user, entitlementCourseId)
-      : null;
+    const entitlement = await accountEntitlement(ctx, ctx.user);
     const purchases = course
       ? await userPurchases(ctx, ctx.user._id, course._id)
       : [];
@@ -418,18 +415,7 @@ export const memberAccountAddon = authedQuery({
 export const memberAccountAddonContent = authedQuery({
   args: {},
   handler: async (ctx) => {
-    const courseIds = new Set<Id<"course">>();
-    const course = await activeAccountProduct(ctx);
-    if (course) courseIds.add(course._id);
-    for (const p of await ctx.db
-      .query("account_purchase")
-      .withIndex("by_user", (q) => q.eq("user_id", ctx.user._id))
-      .collect())
-      if (p.status === "paid") courseIds.add(p.course_id);
-    let entitled = false;
-    for (const id of courseIds)
-      if (await accountEntitlement(ctx, ctx.user, id)) entitled = true;
-    if (!entitled) return null;
+    if (!(await accountEntitlement(ctx, ctx.user))) return null;
     const url = (name: string) => {
       const value = process.env[name]?.trim();
       return value && /^https:\/\//.test(value) ? value : undefined;
