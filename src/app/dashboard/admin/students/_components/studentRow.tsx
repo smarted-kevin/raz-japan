@@ -150,7 +150,8 @@ const StudentRow = memo(function StudentRow({
           </Link>
           <span>|</span>
 
-          {student.status === "active" ? (
+          {student.status !== "active" && <ActivateDialog id={student.id} />}
+          {student.status !== "removed" && (
             <Button
               variant="ghost"
               size="sm"
@@ -171,8 +172,6 @@ const StudentRow = memo(function StudentRow({
             >
               {tc("remove")}
             </Button>
-          ) : (
-            <ActivateDialog id={student.id} />
           )}
         </div>
       </TableCell>
