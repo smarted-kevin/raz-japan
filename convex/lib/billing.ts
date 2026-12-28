@@ -53,6 +53,16 @@ export function isAccountProduct(course: Pick<Doc<"course">, "billing_model">) {
   return course.billing_model === "account_one_time";
 }
 
+/** Subtitle Stripe Checkout shows under the price for account add-ons. */
+export const ACCOUNT_PRODUCT_DESCRIPTION = "1-time payment";
+
+/** Stripe product fields derived from the course; undefined leaves Stripe's value. */
+export function stripeProductDescription(
+  course: Pick<Doc<"course">, "billing_model">,
+) {
+  return isAccountProduct(course) ? ACCOUNT_PRODUCT_DESCRIPTION : undefined;
+}
+
 /** True when the member owns an active, unexpired annual Raz-Japan student. */
 export async function hasActiveAnnualStudent(
   ctx: Pick<QueryCtx, "db">,
