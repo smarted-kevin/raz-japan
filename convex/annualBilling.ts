@@ -10,6 +10,7 @@ import {
   isAnnual,
   studentCourse,
 } from "./lib/billing";
+import { holdsPlace, requireClassroomPlaces } from "./lib/classroomCapacity";
 import { generateOrderNumber } from "./mutations/full_order";
 import {
   clearPaymentAttribution,
@@ -142,8 +143,14 @@ export const prepareCheckout = internalMutation({
       updated_date: Date.now(),
       order_number: await generateOrderNumber(ctx),
     });
-    for (const item of snapshot)
+    for (const item of snapshot) {
+      // Reserving counts as holding a place, so several reactivations in one
+      // cart are checked against each other before any payment is taken.
+      const student = await ctx.db.get(item.student_id);
+      if (student?.classroom_id && !holdsPlace(student))
+        await requireClassroomPlaces(ctx, student.classroom_id);
       await ctx.db.patch(item.student_id, { annual_order_id: id });
+    }
     await savePaymentAttribution(ctx, id, args.analytics);
     return checkoutDetails(ctx, (await ctx.db.get(id))!);
   },

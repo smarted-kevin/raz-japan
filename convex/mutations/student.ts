@@ -8,6 +8,11 @@ import {
 } from "../lib/auth";
 import { internal } from "../_generated/api";
 import { isAnnual, requireAnnualStudent, requireNoAddon } from "../lib/billing";
+import {
+  countsTowardLimit,
+  requireClassroomPlaces,
+  requirePlaceForChange,
+} from "../lib/classroomCapacity";
 
 export const createStudent = adminMutation({
   args: {
@@ -31,6 +36,8 @@ export const createStudent = adminMutation({
     const course = await ctx.db.get(classroom.course_id);
     if (!course || !isAnnual(course))
       throw new Error("Add-ons use existing annual accounts");
+    if (countsTowardLimit(args))
+      await requireClassroomPlaces(ctx, args.classroom_id);
     const student = await ctx.db.insert("student", {
       ...args,
       user_id: undefined,
@@ -83,6 +90,11 @@ export const createStudents = adminMutation({
       const classroom = await ctx.db.get(classroomId);
       if (!classroom) throw new Error("Classroom not found");
       requireOrganizationAccess(ctx.user, classroom.organization_id);
+      const added = args.students.filter(
+        (student) =>
+          student.classroom_id === classroomId && countsTowardLimit(student),
+      ).length;
+      if (added) await requireClassroomPlaces(ctx, classroomId, added);
     }
     const createdStudents = await Promise.all(
       args.students.map((student) =>
@@ -153,6 +165,10 @@ export const editStudent = adminMutation({
       (args.classroom_id && args.classroom_id !== student.classroom_id)
     )
       await requireNoAddon(ctx, student._id);
+    await requirePlaceForChange(ctx, student, {
+      status: args.status,
+      classroom_id: args.classroom_id,
+    });
     const updated_student = await ctx.db.patch(args.student_id, {
       username: args.username ?? student.username,
       password: args.password ?? student.password,
@@ -194,6 +210,7 @@ export const activateStudent = internalMutation({
     const user = await ctx.db.get(args.user_id);
 
     if (!user) return "User not found.";
+    await requirePlaceForChange(ctx, student, { status: "active" });
 
     const start_date = new Date();
 
@@ -226,6 +243,7 @@ export const reactivateStudent = internalMutation({
     if (!student) return "Student not found.";
 
     await requireAnnualStudent(ctx, student);
+    await requirePlaceForChange(ctx, student, { status: "active" });
 
     const start_date = new Date();
 
@@ -303,6 +321,7 @@ export const setStudentStatus = adminMutation({
     if (course && !isAnnual(course) && args.status === "active")
       throw new Error("Monthly access is managed by billing");
     if (args.status !== "active") await requireNoAddon(ctx, student._id);
+    await requirePlaceForChange(ctx, student, { status: args.status });
     await ctx.db.patch(args.student_id, {
       status: args.status,
       updated_on: Date.now(),

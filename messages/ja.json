@@ -454,6 +454,7 @@
         "classroom_full": "クラスルーム満員",
         "download_failed": "ダウンロードに失敗しました。もう一度お試しください。",
         "error_min_students": "少なくとも1人の生徒を追加してください",
+        "error_classroom_full": "クラスルームの空きが足りません。決済手続き中の生徒の枠も上限に含まれます。",
         "error_max_students": "36人を超える生徒は追加できません",
         "error_max_students_allowed": "{count}人は追加できません。最大: {max}",
         "error_cannot_add_students": "{count}人は追加できません。現在: {current}、最大: 36。追加できるのは最大{max}人です。"
@@ -614,6 +615,7 @@
         "checkout": "お支払いへ進む",
         "working": "処理中…",
         "save_error": "変更を保存できませんでした。もう一度お試しください。",
+        "classroom_full_error": "クラスルームが満員のため、削除済みの生徒を再開できません。削除済みの生徒の選択を外すか、サポートへお問い合わせください。",
         "checkout_error": "お支払いを開始できませんでした。もう一度お試しください。",
         "cart_missing": "カートが見つかりません。生徒一覧に戻ってもう一度お試しください。"
       },
