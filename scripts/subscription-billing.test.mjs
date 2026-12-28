@@ -1197,6 +1197,43 @@ test("course creation provisions monthly and annual prices; replacement pricing 
   );
 });
 
+test("account add-on products carry the one-time description on Stripe Checkout", async () => {
+  const stripe = fakeStripe();
+  const db = fixture();
+  const runtime = loadBilling({ stripe });
+  const actions = runtime.load("stripe");
+  const ctx = runtime.context(db, "admin");
+  const created = await actions.createProduct.handler(ctx, {
+    course_name: "Basic Add-On",
+    price: 1000,
+    billing_model: "account_one_time",
+  });
+  assert.equal(created.success, true);
+  const product = stripe.calls.find((c) => c[0] === "product")[1];
+  assert.equal(product.name, "Basic Add-On");
+  assert.equal(product.description, "1-time payment");
+  assert.equal(
+    stripe.calls.filter((c) => c[0] === "price").at(-1)[1].recurring,
+    undefined,
+  );
+  await actions.updateCourseDetails.handler(ctx, {
+    course_id: created.course_id,
+    course_name: "Basic Add-On Renamed",
+  });
+  const update = stripe.calls.filter((c) => c[0] === "product.update").at(-1);
+  assert.equal(update[2].name, "Basic Add-On Renamed");
+  assert.equal(update[2].description, "1-time payment");
+  // Student products keep whatever description is set in Stripe.
+  await actions.createProduct.handler(ctx, {
+    course_name: "Another annual",
+    price: 4500,
+  });
+  assert.equal(
+    stripe.calls.filter((c) => c[0] === "product").at(-1)[1].description,
+    undefined,
+  );
+});
+
 test("monthly checkout is card-only, one student, starts without trial, and retries reuse the session", async () => {
   const stripe = fakeStripe();
   const db = addonFixture();

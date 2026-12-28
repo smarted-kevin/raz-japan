@@ -23,6 +23,7 @@ import {
   billingModel,
   isAnnual,
   isMonthly,
+  stripeProductDescription,
   validatePrice,
 } from "./lib/billing";
 
@@ -472,10 +473,17 @@ async function provisionCourse(
         }
       }
     }
+    const description = stripeProductDescription(course);
     product ??= await stripe.products.create(
-      { name: course.course_name, metadata: { course_id: course._id } },
+      {
+        name: course.course_name,
+        ...(description ? { description } : {}),
+        metadata: { course_id: course._id },
+      },
       { idempotencyKey: "course-product:" + course._id },
     );
+    if (description && product.description !== description)
+      product = await stripe.products.update(product.id, { description });
     await ctx.runMutation(internal.mutations.course.saveProduct, {
       course_id: course._id,
       product_id: product.id,
@@ -619,10 +627,13 @@ export const updateCourseDetails = action({
     });
     if (typeof course === "string" || !course)
       throw new Error("Course unavailable");
-    if (course.stripe_product_id)
+    if (course.stripe_product_id) {
+      const description = stripeProductDescription(course);
       await stripeClient().products.update(course.stripe_product_id, {
         name: course.course_name,
+        ...(description ? { description } : {}),
       });
+    }
     return { success: true };
   },
 });
