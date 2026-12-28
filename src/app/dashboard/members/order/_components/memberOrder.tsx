@@ -17,6 +17,7 @@ import type {
 } from "~/app/dashboard/admin/_actions/schemas";
 import type { Id } from "@/convex/_generated/dataModel";
 import { api } from "@/convex/_generated/api";
+import { CLASSROOM_FULL } from "@/convex/lib/classroomCapacity";
 import { useAction, useMutation } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -24,6 +25,7 @@ import {
   checkoutAnalyticsContext,
 } from "~/lib/analytics";
 import { compareStudentExpiry, isRenewable } from "~/lib/dateCompare";
+import { convexErrorCode } from "~/lib/convexError";
 import Link from "next/link";
 
 type Pricing = {
@@ -139,8 +141,14 @@ export function MemberOrder({
       if (!url?.startsWith("https://")) throw new Error("Checkout failed");
       await captureCheckoutStarted(url, "annual", locale);
       window.location.href = url;
-    } catch {
-      setError(t("checkout_error"));
+    } catch (caught) {
+      setError(
+        t(
+          convexErrorCode(caught) === CLASSROOM_FULL
+            ? "classroom_full_error"
+            : "checkout_error",
+        ),
+      );
       saving.current = false;
       setBusy(false);
     }

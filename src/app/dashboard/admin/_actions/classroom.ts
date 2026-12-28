@@ -6,6 +6,12 @@ import { api } from "../../../../../convex/_generated/api";
 import Words from "./wordList.json";
 import type { Id } from "@/convex/_generated/dataModel";
 import { getToken } from "~/lib/auth-server";
+import {
+  CLASSROOM_FULL,
+  MAX_CLASSROOM_STUDENTS,
+  countsTowardLimit,
+} from "@/convex/lib/classroomCapacity";
+import { convexErrorCode } from "~/lib/convexError";
 
 export async function addClassroom(formData: NewClassroomForm) {
     const token = await getToken();
@@ -89,12 +95,12 @@ export async function addStudentsToClassroom(
     { token },
   );
 
-  const currentCount = existingStudents.length;
-  const maxStudents = 36;
+  const currentCount = existingStudents.filter(countsTowardLimit).length;
+  const maxStudents = MAX_CLASSROOM_STUDENTS;
 
   // Check if adding these students would exceed the limit
   if (currentCount + studentCount > maxStudents) {
-    return `Cannot add ${studentCount} students. Current count: ${currentCount}, Maximum: ${maxStudents}. You can add at most ${maxStudents - currentCount} students.`;
+    return `Cannot add ${studentCount} students. Current count: ${currentCount}, Maximum: ${maxStudents}. You can add at most ${Math.max(0, maxStudents - currentCount)} students.`;
   }
 
   const usedUsernames: string[] = [];
@@ -155,11 +161,14 @@ export async function addStudentsToClassroom(
     }
   }
 
-  const createdStudents = await fetchMutation(
-    api.mutations.student.createStudents,
-    { students: students },
-    { token },
-  );
-
-  return createdStudents;
+  try {
+    return await fetchMutation(
+      api.mutations.student.createStudents,
+      { students: students },
+      { token },
+    );
+  } catch (error) {
+    if (convexErrorCode(error) === CLASSROOM_FULL) return CLASSROOM_FULL;
+    throw error;
+  }
 }

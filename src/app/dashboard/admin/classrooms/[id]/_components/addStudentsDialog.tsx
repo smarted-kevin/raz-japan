@@ -22,6 +22,10 @@ import {
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import type { Id } from "@/convex/_generated/dataModel";
+import {
+  CLASSROOM_FULL,
+  MAX_CLASSROOM_STUDENTS,
+} from "@/convex/lib/classroomCapacity";
 import { addStudentsToClassroom } from "../../../_actions/classroom";
 import { useRouter } from "next/navigation";
 
@@ -45,7 +49,7 @@ export default function AddStudentsDialog({
   const t = useTranslations("dashboard.admin.classrooms");
   const router = useRouter();
   const [error, setError] = React.useState<string>();
-  const maxAllowed = 36 - currentStudentCount;
+  const maxAllowed = Math.max(0, MAX_CLASSROOM_STUDENTS - currentStudentCount);
 
   const addStudentsSchema = React.useMemo(
     () =>
@@ -53,7 +57,7 @@ export default function AddStudentsDialog({
         student_count: z
           .number()
           .min(1, t("error_min_students"))
-          .max(36, t("error_max_students")),
+          .max(MAX_CLASSROOM_STUDENTS, t("error_max_students")),
       }),
     [t]
   );
@@ -102,7 +106,9 @@ export default function AddStudentsDialog({
     );
 
     if (typeof result === "string") {
-      setError(result);
+      setError(
+        result === CLASSROOM_FULL ? t("error_classroom_full") : result,
+      );
     } else {
       setError(undefined);
       setOpenState(false);

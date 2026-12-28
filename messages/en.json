@@ -454,6 +454,7 @@
         "classroom_full": "Classroom Full",
         "download_failed": "Download failed. Please try again.",
         "error_min_students": "Must add at least 1 student",
+        "error_classroom_full": "This classroom does not have enough open places. Places held by a pending checkout count toward the limit.",
         "error_max_students": "Cannot add more than 36 students",
         "error_max_students_allowed": "Cannot add {count} students. Maximum allowed: {max}",
         "error_cannot_add_students": "Cannot add {count} students. Current count: {current}, Maximum: 36. You can add at most {max} students."
@@ -614,6 +615,7 @@
         "checkout": "Proceed to Checkout",
         "working": "Please wait…",
         "save_error": "Your changes could not be saved. Please try again.",
+        "classroom_full_error": "A removed student cannot be reactivated because their classroom is full. Deselect removed students or contact support.",
         "checkout_error": "Checkout could not be started. Please try again.",
         "cart_missing": "Your cart could not be found. Please return to your students and try again."
       },

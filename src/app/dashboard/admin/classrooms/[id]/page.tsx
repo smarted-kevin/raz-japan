@@ -1,6 +1,7 @@
 import { AdminSubscriptionsPanel } from "~/components/billing/adminSubscriptionsPanel";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { countsTowardLimit } from "@/convex/lib/classroomCapacity";
 import { fetchQuery } from "convex/nextjs";
 import { getTranslations } from "next-intl/server";
 import type { ClassroomStudentData } from "../../_actions/schemas";
@@ -60,7 +61,7 @@ export default async function ClassroomPage(props: {
             <AddStudentsButton
               classroomId={params.id}
               courseId={classroom.course_id}
-              currentStudentCount={studentsData.length}
+              currentStudentCount={studentsData.filter(countsTowardLimit).length}
             />
           )}
         </div>

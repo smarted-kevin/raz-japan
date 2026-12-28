@@ -75,6 +75,8 @@ async function studentMutations() {
         return { adminMutation: register, authedMutation: register };
       if (name === "./full_order") return {};
       if (name === "../lib/billing") return loadBilling().load("lib/billing");
+      if (name === "../lib/classroomCapacity")
+        return loadBilling().load("lib/classroomCapacity");
       throw new Error(`Unexpected import ${name}`);
     },
   });
